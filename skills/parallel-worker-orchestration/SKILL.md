@@ -384,6 +384,23 @@ messages.
 
 ## Dispatch and supervise
 
+### Input submission is a hard gate
+
+Apply this gate after every task dispatch and after every later instruction,
+pause, resume, correction, or recovery message sent to an interactive worker.
+
+1. Read the worker's rendered terminal screen immediately after sending.
+2. If the instruction remains in the TUI's `draft`/input editor, submit it once
+   with Enter and read the screen again.
+3. Do not treat `input_accepted`, a successful send, bytes written, `ready`, or
+   the instruction being visible as proof that the worker received it.
+4. The gate passes only when the draft is empty and the terminal shows
+   task-specific reasoning, tool activity, or an explicit acknowledgement of
+   that exact instruction.
+5. Do not start a dependent phase or report the worker as paused, resumed, or
+   working until this gate passes. Recheck every active worker before each
+   coordinator status report so an older unsubmitted draft cannot be missed.
+
 1. Create or select the exact number of dedicated fresh worker terminals for
    the requested or derived agent pool.
 2. Wait until each terminal is ready before injection.
