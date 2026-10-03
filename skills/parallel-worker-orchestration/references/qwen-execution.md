@@ -4,9 +4,10 @@ Loaded when a wave includes a Qwen Code worker. How to launch one through Orca, 
 
 ### Launch Qwen Code workers
 
-Launch Qwen Code on the **low-level dispatch path** — `worker-start --agent
-qwen-code` fails at `agent_readiness` on this install (see
-`model-and-effort.md` §1.1):
+On Orca `1.4.218`+ launch Qwen Code with `worker-start --agent qwen-code`
+(measured `ready` on 2026-10-01; `turnStart` reports `unsupported`, so prove the
+start by reading the screen). On older builds use the **low-level dispatch
+path** below (see `model-and-effort.md` §1.1):
 
 ```bash
 orca terminal create --worktree <selector> --title "<role>" --command "qwen --yolo" --json
