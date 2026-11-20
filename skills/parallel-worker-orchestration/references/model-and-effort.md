@@ -20,7 +20,7 @@ Families decided by the user on 2026-10-19 and 2026-11-20:
 | `claude` | judgment | 1 account, active; `worker-start` works (Orca `1.4.216`+) |
 | `antigravity` | facts via Gemini 3.8 Flash (shared with Qwen); Gemini 4 Argon High as the high-stakes second voice and tiebreaker | Google AI Pro, annual plan. `agy` 1.4.2 at `~/.local/bin/agy`. `worker-start --agent antigravity --model gemini-3.8-flash-medium` reached `ready`, and `worker_done` settled `succeeded` (2026-10-19, Orca 1.4.224) |
 | `codex` | — | `gpt-6.1-sol`; **subscription ended 2026-11-16**. Report Codex as unavailable instead of launching it |
-| Qwen Code (`qwen` CLI) | narrow, checkable facts only, shared with Flash; no quota | `qwen` 0.28.0, model `qwen3.8-27b` through the company gateway, `tools.approvalMode: yolo` (measured 2026-11-20). Not an Orca agent id: `worker-start --agent qwen` returns `agent_unconfigured`, and `worker-start --help` does not list it. Launch path, brief rules and completion check: `qwen-execution.md` |
+| `qwen-code` | narrow, checkable facts only, shared with Flash; no quota | `qwen` 0.28.0, model `qwen3.8-27b` through the company gateway, `tools.approvalMode: yolo` (measured 2026-11-20). `worker-start --agent qwen-code --spec-file … --worktree current` started it (2026-11-20, Orca 1.4.262; launch command `qwen --approval-mode yolo`). The id is `qwen-code`: `--agent qwen` returns `agent_unconfigured`. Brief rules and completion check: `qwen-execution.md` |
 | `gemini`, `kimi`, `minimax`, `grok` (direct CLIs) | — | present in `rateLimits`, `unavailable` |
 | `cursor` | — | not in `rateLimits` at all |
 
@@ -31,11 +31,13 @@ substituting another.
 
 ### 1.1 Launch paths
 
-On Orca `1.4.218`+ use `worker-start` for claude, codex and antigravity.
+On Orca `1.4.218`+ use `worker-start` for claude, codex, antigravity and
+qwen-code.
 
-- **Qwen Code:** `terminal create` + `task-create` + `dispatch --inject`, then
-  `terminal send --enter` to submit. Never `worker-start`. See
-  `qwen-execution.md`.
+- **Qwen Code:** `--agent qwen-code`, with no `--model` or `--effort`. The
+  brief was not submitted on its own on 2026-11-20: once the Qwen prompt is
+  up, submit it once with `orca terminal send --enter`. When `worker-start`
+  fails, use the low-level fallback in `qwen-execution.md`.
 - **Codex:** after `worker-start`, read the screen. If the "Update available"
   menu is up, pick Skip (Down, Enter) and send the brief with
   `orca terminal send --enter` (enaible/AGENTS.md). `worker-start` can return

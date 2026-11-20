@@ -169,9 +169,9 @@ measuring Argon's quota, and 2026-11-20):
   A fact from Qwen alone is never the basis of a conclusion until Flash or
   the coordinator has confirmed it at `file:line`. Measured 2026-11-20: on the
   same demo brief Qwen's popup was clipped, the screen did not reproduce, and
-  it put canvas-confetti at 15 KB gzip when it measures 4.4 KB. Launch and
-  brief it with `references/qwen-execution.md` — `worker-start` does not
-  launch it, and it never sends `worker_done`.
+  it put canvas-confetti at 15 KB gzip when it measures 4.4 KB. Launch it
+  with `worker-start --agent qwen-code` and brief it with
+  `references/qwen-execution.md`, which also says how to tell it has finished.
 - **Gemini 4 Argon High** (`--agent antigravity --model gemini-4-argon-high`)
   is **scarce**. Its Pro quota is weekly-only with no 5-hour refresh, and one
   research task consumed 14% of it (2026-10-19). Use it only:
@@ -272,9 +272,8 @@ effort before reaching for Astra; use `gpt-6-astra` only on request.
 
 **Availability is measured, never inferred from a help string.** Usable here:
 `claude`, `antigravity` (verified end to end through `worker-start` on
-2026-10-19 with `gemini-3.8-flash-medium`), and Qwen Code through the
-low-level path in `references/qwen-execution.md` (measured 2026-11-20;
-`worker-start --agent qwen` returns `agent_unconfigured`). `codex` was usable
+2026-10-19 with `gemini-3.8-flash-medium`), and `qwen-code` (started through
+`worker-start` on 2026-11-20; `references/qwen-execution.md`). `codex` was usable
 until 2026-11-16. List Antigravity's models with `agy models`. Confirm per
 wave with `orca account list --json`: Antigravity reports separate buckets for
 Gemini models, Gemini 4 Argon, and Claude/GPT models. Read the Gemini bucket
@@ -387,12 +386,12 @@ the other worker's findings before the cross-review phase.
 1. Create or select the exact number of dedicated fresh worker terminals for
    the requested or derived agent pool. **The launch path depends on the
    Orca version** (`orca --version`; `references/model-and-effort.md` §1.1):
-   on `1.4.218`+ use `worker-start` for claude, codex and antigravity
-   (antigravity measured 2026-10-19). Only below `1.4.217` does codex need
-   the low-level `terminal create` + `dispatch --inject` path. Qwen Code
-   always takes that low-level path plus a `terminal send --enter`, because
-   `worker-start --agent qwen` returns `agent_unconfigured` (Orca 1.4.262,
-   2026-11-20); follow `references/qwen-execution.md`. After a Codex
+   on `1.4.218`+ use `worker-start` for claude, codex, antigravity and
+   qwen-code (antigravity measured 2026-10-19, qwen-code 2026-11-20 on
+   1.4.262). Only below `1.4.217` does codex need the low-level
+   `terminal create` + `dispatch --inject` path. The Qwen agent id is
+   `qwen-code`, not `qwen`; after its `worker-start`, submit the brief once
+   with `terminal send --enter` (`references/qwen-execution.md`). After a Codex
    `worker-start`, read the screen for its update menu (enaible/AGENTS.md).
 2. Wait until each terminal is ready before injection — by reading its screen
    for the composer, not with `terminal wait --for tui-idle`, which times out
@@ -410,9 +409,10 @@ the other worker's findings before the cross-review phase.
    also emits on inactivity and on provider-error text.
 6. Treat a wait timeout as "no new message", not as worker failure.
 7. Accept completion only through a valid `worker_done` from the worker that
-   owns the active dispatch. Qwen Code is the one exception: it never sends
-   `worker_done`, so its completion is the result file named in its brief,
-   inspected by the coordinator (`references/qwen-execution.md`).
+   owns the active dispatch. Qwen Code is the one exception: whether it sends
+   `worker_done` is not yet confirmed (2026-11-20), so its completion is the
+   result file named in its brief, inspected by the coordinator
+   (`references/qwen-execution.md`).
 8. Handle questions and escalations promptly. Create a decision gate only when
    a user choice would materially change scope, risk, or outcome.
 9. Dispatch dependent review or integration tasks only after their prerequisites

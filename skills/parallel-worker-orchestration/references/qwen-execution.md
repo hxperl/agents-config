@@ -35,10 +35,34 @@ measures 4.4 KB.
 
 ### Launch Qwen Code workers
 
-`orca orchestration worker-start --agent qwen` fails with
-`agent_unconfigured` (coordinator, 2026-11-20, Orca 1.4.262), and
-`worker-start --help` does not list Qwen among its agent ids. Use the
-low-level path. Each command below was checked against `--help` on Orca
+Use `worker-start` with the agent id **`qwen-code`**:
+
+```bash
+orca orchestration worker-start --agent qwen-code --spec-file <brief.md> --worktree current --json
+```
+
+Measured 2026-11-20 on Orca 1.4.262 (coordinator, dispatch
+`ctx_2b7ce8965ee3`): it started, and Orca launched `qwen --approval-mode yolo`.
+The id is `qwen-code`, not `qwen` — `--agent qwen` returns
+`agent_unconfigured`. `worker-start --help` does not list `qwen-code` among
+its example ids, so do not read that list as the set of usable agents. Do not
+pass `--model` or `--effort`; the gateway owns the model.
+
+**Then submit the brief once by hand.** In that run the Qwen TUI came up but
+the brief was not submitted as input, and the worker sat idle. Wait for the
+Qwen input prompt on its screen, then push it once:
+
+```bash
+orca terminal send --terminal <handle> --text "Read <brief.md> and carry it out." --enter
+```
+
+Read the worker's screen (`orca terminal read`) to prove it started working.
+Send this once; do not resend the brief.
+
+#### Fallback when `worker-start --agent qwen-code` fails
+
+Use the low-level path only then. It worked on 2026-11-20 before the
+`qwen-code` id was found. Each command was checked against `--help` on Orca
 1.4.262; re-check with `orca <command> --help` after an Orca update.
 
 ```bash
@@ -57,17 +81,20 @@ orca terminal send --terminal <handle> --text "Read <brief.md> and carry it out.
 
 Then read the terminal (`orca terminal read`) to prove it started working.
 `orca terminal send` does not submit without `--enter`: the prompt sits in the
-input box and the worker looks idle while having received nothing. Do not pass
-`--model` or `--effort`; the gateway owns the model.
+input box and the worker looks idle while having received nothing.
 
 YOLO removes approval prompts. It does not expand the task's authorization,
 repository scope, destructive-action rules, or external-write permissions.
 Qwen is read-only by role, so every brief says so.
 
-### Completion: the result file, not `worker_done`
+### Completion: the result file
 
-Qwen does not send `worker_done`. When its turn ends, Orca tells the
-coordinator with a `Worker stopped without reporting` escalation. So:
+On the fallback path Qwen did not send `worker_done`; when its turn ended,
+Orca told the coordinator with a `Worker stopped without reporting`
+escalation. Whether Qwen sends `worker_done` itself when started through
+`worker-start --agent qwen-code` is still being tested (2026-11-20). Until it
+is confirmed, decide completion by the result file on either path, and treat a
+`worker_done` that does arrive as a signal to read the file, not as proof:
 
 1. Name an absolute result-file path in the brief, outside the repository
    being read, and require the whole answer there.
@@ -77,10 +104,11 @@ coordinator with a `Worker stopped without reporting` escalation. So:
 3. Then fence and settle, in this order (`supervision.md`: stop before
    settling): `orca orchestration worker-stop --dispatch <id>`, then
    `orca orchestration task-update --id <taskId> --status completed --result
-   "<result file path>"` (or `--status failed`). `worker-stop` fences a
-   Dispatch made by `orchestration dispatch` but does not close its terminal,
-   so close it with `orca terminal close --terminal <handle>` and confirm it
-   is gone.
+   "<result file path>"` (or `--status failed`). When `worker_done` did
+   arrive, follow the ordinary release rules in SKILL.md instead. On the
+   fallback path `worker-stop` fences the Dispatch made by
+   `orchestration dispatch` but does not close its terminal, so close it with
+   `orca terminal close --terminal <handle>` and confirm it is gone.
 
 ### Liveness and recovery
 
