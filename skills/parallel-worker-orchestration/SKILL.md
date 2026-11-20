@@ -409,10 +409,10 @@ the other worker's findings before the cross-review phase.
    also emits on inactivity and on provider-error text.
 6. Treat a wait timeout as "no new message", not as worker failure.
 7. Accept completion only through a valid `worker_done` from the worker that
-   owns the active dispatch. Qwen Code is the one exception: whether it sends
-   `worker_done` is not yet confirmed (2026-11-20), so its completion is the
-   result file named in its brief, inspected by the coordinator
-   (`references/qwen-execution.md`).
+   owns the active dispatch. Qwen Code sends `worker_done` itself when its
+   brief spells out the exact command with the task and dispatch ids
+   (2026-11-20); on the low-level fallback path its completion is the result
+   file named in its brief (`references/qwen-execution.md`).
 8. Handle questions and escalations promptly. Create a decision gate only when
    a user choice would materially change scope, risk, or outcome.
 9. Dispatch dependent review or integration tasks only after their prerequisites

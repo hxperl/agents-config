@@ -87,14 +87,36 @@ YOLO removes approval prompts. It does not expand the task's authorization,
 repository scope, destructive-action rules, or external-write permissions.
 Qwen is read-only by role, so every brief says so.
 
-### Completion: the result file
+### Completion: Qwen sends `worker_done` when the brief spells it out
 
-On the fallback path Qwen did not send `worker_done`; when its turn ended,
-Orca told the coordinator with a `Worker stopped without reporting`
-escalation. Whether Qwen sends `worker_done` itself when started through
-`worker-start --agent qwen-code` is still being tested (2026-11-20). Until it
-is confirmed, decide completion by the result file on either path, and treat a
-`worker_done` that does arrive as a signal to read the file, not as proof:
+Measured 2026-11-20 (coordinator, dispatch `ctx_2b7ce8965ee3`): a Qwen
+started with `worker-start --agent qwen-code`, after its brief was pushed with
+`terminal send --enter`, ran the completion command itself and delivered
+`worker_done` with outcome `succeeded`. So:
+
+1. Put the exact completion command in the brief, with this Dispatch's task
+   and dispatch ids filled in:
+
+   ```bash
+   orca orchestration send --from <worker handle> --type worker_done \
+     --subject "<short status>" --body "<what it did, found, left>" \
+     --task-id <taskId> --dispatch-id <dispatchId> --outcome succeeded
+   ```
+
+   There is no `orca orchestration worker-done` command on Orca 1.4.262
+   (`Unknown command`); the message type `worker_done` goes through
+   `orchestration send`. Tell it to use `--outcome failed` when it could not
+   finish.
+2. Accept completion through that `worker_done`, then inspect its answer as
+   for any worker and release the terminal by the ordinary rules in SKILL.md.
+   A Qwen fact is still not the basis of a conclusion until Flash or the
+   coordinator has confirmed it at `file:line`.
+
+#### Fallback: the result file
+
+Use it on the low-level fallback path, where Qwen did not send `worker_done`
+(2026-11-20; Orca reported `Worker stopped without reporting` when its turn
+ended), or when a Qwen worker stops without reporting:
 
 1. Name an absolute result-file path in the brief, outside the repository
    being read, and require the whole answer there.
@@ -104,10 +126,9 @@ is confirmed, decide completion by the result file on either path, and treat a
 3. Then fence and settle, in this order (`supervision.md`: stop before
    settling): `orca orchestration worker-stop --dispatch <id>`, then
    `orca orchestration task-update --id <taskId> --status completed --result
-   "<result file path>"` (or `--status failed`). When `worker_done` did
-   arrive, follow the ordinary release rules in SKILL.md instead. On the
-   fallback path `worker-stop` fences the Dispatch made by
-   `orchestration dispatch` but does not close its terminal, so close it with
+   "<result file path>"` (or `--status failed`). On the fallback path
+   `worker-stop` fences the Dispatch made by `orchestration dispatch` but does
+   not close its terminal, so close it with
    `orca terminal close --terminal <handle>` and confirm it is gone.
 
 ### Liveness and recovery
@@ -166,13 +187,14 @@ numbers asked for, the same kind of task had 0 fabricated citations.
   coordinator does the selection and decomposition.
 - Use commands and acceptance criteria rather than long explanations.
 - Say it is read-only, name the absolute working directory, and prohibit
-  writes anywhere except the result file.
+  writes anywhere except its result file, if it has one.
 - Ask for path plus verbatim text, an explicit `not found` when something is
   absent, and no opinions or recommendations.
-- Name the result file and its format.
+- Give the exact `worker_done` command with its task and dispatch ids
+  (above). On the fallback path, name the result file and its format instead.
 - Enforce a wall-clock budget. At the deadline, send one short stop
-  instruction with `orca terminal send --enter` asking it to write what it has
-  to the result file; do not resend the brief.
+  instruction with `orca terminal send --enter` asking it to report what it
+  has; do not resend the brief.
 - Scope words must be exact. On 2026-09-17 Qwen's one miss was a reasonable
   but narrower reading of "UPDATE".
 - For a fact that will support a conclusion, give Flash the same question
