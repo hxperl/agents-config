@@ -1,0 +1,151 @@
+# Running Qwen Code workers
+
+Loaded when a wave includes a Qwen Code worker: how to launch one through
+Orca, how to know it has finished, and how to write a brief small enough for
+it.
+
+Qwen Code came back on 2026-11-20 after its workstation upgrade (user
+decision). It shares fact collection with Gemini 3.8 Flash (SKILL.md,
+"Summoning rules") and takes **narrow, checkable fact work only**: confirm a
+claim with grep, collect citations, count. Never give it implementation,
+demos, design, judgment, or open-ended agentic work, and never make it a
+writer. A fact from Qwen alone is never the basis of a conclusion until Flash
+or the coordinator has confirmed it at `file:line`.
+
+Measured 2026-11-20 (user): on the same demo brief, Qwen's popup was clipped,
+the screen did not reproduce, and it put canvas-confetti at 15 KB gzip when it
+measures 4.4 KB.
+
+### What is installed (measured 2026-11-20)
+
+- `qwen` 0.28.0 (`qwen --version`), model `qwen3.8-27b` through the company
+  gateway, `tools.approvalMode: "yolo"`.
+- No usage quota (user, 2026-11-20) and no entry in `orca account list`
+  `rateLimits`. The readiness check is a one-line query
+  (`quota-and-readiness.md`).
+- **The gateway logs prompts.** `telemetry.logPrompts` is `true` and an OTLP
+  endpoint is configured, so everything Qwen is sent — the brief and every
+  file it reads — reaches the gateway's log. Use Qwen on a company repository
+  only when the project's agent data policy allows it, and say in the
+  topology announcement that the gateway logs prompts.
+- Never `cat` or print `~/.qwen/settings.json`: its `env` holds token values
+  in plaintext. To confirm one setting, select that key with `jq` (for
+  example `jq '.tools.approvalMode' ~/.qwen/settings.json`) and never print
+  `env` or the whole file.
+
+### Launch Qwen Code workers
+
+`orca orchestration worker-start --agent qwen` fails with
+`agent_unconfigured` (coordinator, 2026-11-20, Orca 1.4.262), and
+`worker-start --help` does not list Qwen among its agent ids. Use the
+low-level path. Each command below was checked against `--help` on Orca
+1.4.262; re-check with `orca <command> --help` after an Orca update.
+
+```bash
+# 1. Terminal. Wait until its screen shows the Qwen input prompt.
+orca terminal create --worktree <selector> --title "<role>" --command "qwen --yolo" --json
+
+# 2. Task, from a brief file. The brief names the result file path.
+orca orchestration task-create --spec-file <brief.md> --task-title "<title>" --json
+
+# 3. Dispatch to that terminal.
+orca orchestration dispatch --task <taskId> --to <handle> --inject --json
+
+# 4. --inject alone did not submit the input. Submit it explicitly:
+orca terminal send --terminal <handle> --text "Read <brief.md> and carry it out." --enter
+```
+
+Then read the terminal (`orca terminal read`) to prove it started working.
+`orca terminal send` does not submit without `--enter`: the prompt sits in the
+input box and the worker looks idle while having received nothing. Do not pass
+`--model` or `--effort`; the gateway owns the model.
+
+YOLO removes approval prompts. It does not expand the task's authorization,
+repository scope, destructive-action rules, or external-write permissions.
+Qwen is read-only by role, so every brief says so.
+
+### Completion: the result file, not `worker_done`
+
+Qwen does not send `worker_done`. When its turn ends, Orca tells the
+coordinator with a `Worker stopped without reporting` escalation. So:
+
+1. Name an absolute result-file path in the brief, outside the repository
+   being read, and require the whole answer there.
+2. Treat the task as finished only when that file exists and the coordinator
+   has read it. The escalation is the signal to go and look, not proof of
+   completion; a missing or empty file means the task failed.
+3. Then fence and settle, in this order (`supervision.md`: stop before
+   settling): `orca orchestration worker-stop --dispatch <id>`, then
+   `orca orchestration task-update --id <taskId> --status completed --result
+   "<result file path>"` (or `--status failed`). `worker-stop` fences a
+   Dispatch made by `orchestration dispatch` but does not close its terminal,
+   so close it with `orca terminal close --terminal <handle>` and confirm it
+   is gone.
+
+### Liveness and recovery
+
+**Read liveness from the terminal's last line.** A stale spinner in scrollback
+does not prove the process is live. A live worker shows the Qwen prompt bar;
+an exited worker shows a shell prompt and may print
+`To continue this session, run qwen --resume <session-id>`.
+
+**Recover a crashed Qwen session when its context is still useful.** Send the
+exact printed `qwen --resume <session-id>` command with `--enter`, wait for
+the prompt, then send one short instruction describing the remaining work.
+
+### Thinking stays off
+
+The `qwen3.8-27b` checkpoint reads its thinking controls **inside**
+`chat_template_kwargs`; a top-level key is ignored by its chat template. Its
+default is `xhigh`. On 2026-11-20 `~/.qwen/settings.json` has
+`generationConfig.extra_body.chat_template_kwargs.enable_thinking: false`.
+Keep it that way.
+
+Measured 2026-09-16, one prompt with a known-correct answer, three runs per
+arm:
+
+| `extra_body` | completion tokens | reasoning block | accuracy |
+|---|---|---|---|
+| `{"enable_thinking": true}` (top level) | 320–322 | 1284–1290 chars | 8/8 |
+| omitted entirely | 320 | 1284 chars | 8/8 |
+| `chat_template_kwargs.enable_thinking: false` | **30** | **0** | 8/8 |
+| `chat_template_kwargs.reasoning_effort: "low"` | 349 | 1265–1280 chars | 8/8 |
+
+- A top-level `enable_thinking` is a no-op. Check the key path, not just the
+  key.
+- `reasoning_effort: "low"` is not "off". Only `enable_thinking: false`
+  removes the reasoning block.
+- Thinking bought no accuracy on mechanical transcription while costing about
+  10x the completion tokens. With thinking on, three workers produced nothing
+  in 73 minutes, each killed by the 15-minute stream cap
+  (`QWEN_STREAM_MAX_LIFETIME_MS`, default `900000`).
+
+### Never ask Qwen Code for line numbers
+
+Ask for the **path and verbatim text**, and derive line numbers in the
+coordinator with `grep -n`.
+
+Measured 2026-09-16: the content was right — 12 of 12 CHECK constraints, 5 of
+5 indexes, nothing fabricated — and **all 17 `file:line` citations were
+wrong**, off by +17, +17, +10 and +8. A non-constant offset means they were
+estimated rather than read. Verbatim text does not have this failure mode:
+`grep` confirms or refutes it in one command. On 2026-09-17, with no line
+numbers asked for, the same kind of task had 0 fabricated citations.
+
+### Write a bounded Qwen Code brief
+
+- One question, one repository or subsystem, a bounded file set. The
+  coordinator does the selection and decomposition.
+- Use commands and acceptance criteria rather than long explanations.
+- Say it is read-only, name the absolute working directory, and prohibit
+  writes anywhere except the result file.
+- Ask for path plus verbatim text, an explicit `not found` when something is
+  absent, and no opinions or recommendations.
+- Name the result file and its format.
+- Enforce a wall-clock budget. At the deadline, send one short stop
+  instruction with `orca terminal send --enter` asking it to write what it has
+  to the result file; do not resend the brief.
+- Scope words must be exact. On 2026-09-17 Qwen's one miss was a reasonable
+  but narrower reading of "UPDATE".
+- For a fact that will support a conclusion, give Flash the same question
+  independently and compare (SKILL.md).

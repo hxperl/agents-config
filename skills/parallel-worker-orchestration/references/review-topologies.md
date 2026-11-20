@@ -41,15 +41,14 @@ and include that path as a mandatory prerequisite in every Claude, Codex, or
 other worker task; never assume a fresh worker will discover the skill
 implicitly.
 
-For every PR, assign one Claude worker and one Codex worker (`gpt-6.1-sol`,
-until 2026-11-16) by default to independently review the verified base-to-head
-diff. Add a Gemini 3.8 Flash worker when the PR needs bulk evidence (call-site
-counts, citation sweeps); its output is evidence, not findings. Add Gemini 4
-Argon High only as the tiebreaker (see the consensus round). After 2026-11-16,
-the second reviewer is the OpenCode judgment voice (`--agent opencode`,
-model chosen per wave in `model-and-effort.md` §3b); add Argon High for pre-prod or design-critical
-PRs. Only when the project's agent data policy allows OpenCode; otherwise
-Claude plus the coordinator's synthesis, with Argon High on high-stakes PRs. Each task must also
+For every PR, assign one Claude worker by default to review the verified
+base-to-head diff; the coordinator's own independent review is the second view.
+Codex (`gpt-6.1-sol`) was the second reviewer until its subscription ended on
+2026-11-16. Add Gemini 4 Argon High as a second reviewer on pre-prod or
+design-critical PRs, and as the tiebreaker (see the consensus round). Add
+Gemini 3.8 Flash and Qwen Code workers when the PR needs bulk evidence
+(call-site counts, citation sweeps), divided between them as SKILL.md says;
+their output is evidence, not findings, and Qwen never reviews. Each task must also
 embed the intent-aware core contract: read the entire live PR body, commits,
 comments/reviews, linked tickets and predecessor/successor/stacked PRs; produce
 the complete intent ledger before findings; do not classify verified follow-up
@@ -57,9 +56,10 @@ scope as a current blocker; turn unclear intent or merge order into an author
 question.
 
 Reject reports that omit the intent ledger or fail to verify declared deferrals.
-In the default topology, run one tracked consensus round after both valid
-reports arrive: each reviewer critiques the other's report and fact-checks its
-cited evidence and intent ledger. The coordinator independently adjudicates
+In the default topology, run one tracked consensus round after every valid
+report arrives (the Claude worker's, the coordinator's own, and Argon's when
+added): each reviewer critiques the others' reports and fact-checks their
+cited evidence and intent ledgers. The coordinator independently adjudicates
 every material disagreement and may publish only the verified in-scope finding
 set. If the reviewers still disagree on a material point, add Gemini 4 Argon
 High as tiebreaker after checking its weekly bucket. If one reviewer family is unavailable, the coordinator completes a

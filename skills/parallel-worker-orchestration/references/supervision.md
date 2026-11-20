@@ -80,7 +80,9 @@ every live Dispatch:
    sentence in terminal output is not completion. Require valid `worker_done`.
    If useful work appears complete but the lifecycle message is missing, prompt
    that exact worker once to send `worker_done`; recover task state explicitly
-   only when the guide permits it.
+   only when the guide permits it. Qwen Code is the exception: it never sends
+   `worker_done`, so do not prompt it to. Its completion is the result file
+   named in its brief, read by the coordinator (`qwen-execution.md`).
 6. **User updates:** report startup verification, material progress, stalls or
    recovery, and completions proactively. During continuous work, do not leave
    the user without a concise update for more than about 60 seconds. Do not make

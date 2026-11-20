@@ -53,15 +53,15 @@ once per project and recorded in the project's rules file. Never infer it.
 2. **If the section exists,** apply it as written. It lists:
    - the project type (company or personal);
    - the provider families allowed to receive code, diffs, logs or data
-     (for example `Claude, Codex, Gemini (Antigravity)`);
+     (for example `Claude, Gemini (Antigravity), Qwen Code (gateway logs
+     prompts)` — the user's choice for company projects, 2026-11-20);
    - whether free or data-sharing models are allowed;
-   - whether Global-region models (hosted outside the EU/US) are allowed;
    - who decided it, and when.
    Only the user changes it. When the user's request in this session
    contradicts it, ask before acting and update the section with the answer.
 3. **If the section is missing,** ask the user before the first wave. Ask
-   these four questions in one prompt: project type, allowed families,
-   free models, Global region. Offer the most conservative choice first for
+   these three questions in one prompt: project type, allowed families,
+   free models. Offer the most conservative choice first for
    a repository whose `origin` is under an organization rather than the
    user's own account. Then write the answers into the rules file as the
    section above, in the file's language. When that file is shared with a
@@ -69,15 +69,20 @@ once per project and recorded in the project's rules file. Never infer it.
    rules for changing rule documents and ask before you commit, push or open
    a PR.
 4. **If you cannot ask** (non-interactive run), apply the most conservative
-   policy for this run: Claude, Codex and Gemini (Antigravity) only, no free
-   models, no Global region. Report that the policy is missing.
+   policy for this run: Claude and Gemini (Antigravity) only, no free
+   models. Report that the policy is missing.
 5. Put the resolved policy in every worker brief. Workers must not send the
    project's content to any other provider.
 
 Families that the policy excludes are unavailable for this run, not
-substitutable. When the policy excludes OpenCode and Codex is past
-2026-11-16, judgment is Claude plus the coordinator's own synthesis.
-Gemini 4 Argon High is the added voice on high-stakes reviews only.
+substitutable. Codex is past 2026-11-16, so judgment is Claude plus the
+coordinator's own synthesis. Gemini 4 Argon High is the added voice on
+high-stakes reviews only.
+
+Qwen Code reaches its model through a company gateway that logs prompts
+(OTLP, `logPrompts: true`, measured 2026-11-20). When the policy allows Qwen on
+a company repository, the policy line in the topology announcement says that
+the gateway logs what Qwen is sent.
 
 ## Preserve the user's authority
 
@@ -136,56 +141,49 @@ They are independent of which agent is coordinating; determine the coordinator's
 own family first, then apply them in order. Rule 1 outranks every other rule
 here, and none of them may reduce an explicit worker count.
 
-The worker families on this machine (user decision, 2026-10-19, after measuring
-Argon's quota):
+The worker families on this machine (user decisions, 2026-10-19 after
+measuring Argon's quota, and 2026-11-20):
 
-- **Claude** (`--agent claude`) and **Codex** (`--agent codex`, `gpt-6.1-sol`)
-  are the default judgment pair. The Codex subscription ends **2026-11-16**.
-  From that date Codex is unavailable: say so instead of launching it.
+- **Claude** (`--agent claude`) is the judgment family. **Codex**
+  (`--agent codex`, `gpt-6.1-sol`) was the second judgment voice until its
+  subscription ended on **2026-11-16**. From that date Codex is unavailable:
+  say so instead of launching it. Judgment is now one Claude worker plus the
+  coordinator's own synthesis.
 - **Gemini 3.8 Flash** (`--agent antigravity --model
-  gemini-3.8-flash-<low|medium|high>`) does fact collection, replacing Qwen.
-  It draws on Antigravity's 5-hour-refreshed Gemini bucket.
+  gemini-3.8-flash-<low|medium|high>`) and **Qwen Code** (`qwen3.8-27b`
+  through the company gateway) share fact collection. Flash draws on
+  Antigravity's 5-hour-refreshed Gemini bucket; Qwen has no usage quota
+  (user, 2026-11-20). Split them this way:
+  - **Divide by default.** Assign a fact wave's independent work units to
+    Flash and Qwen between them, rather than sending them all to Flash; this
+    also saves Flash quota. Load more of the high-volume simple work
+    (repeated checks, bulk grep and citation sweeps) onto Qwen.
+  - When the Gemini bucket runs out, all fact work moves to Qwen.
+  - A fact that will be the basis of a conclusion is cross-checked: the same
+    question goes to Flash and Qwen independently, or the coordinator
+    confirms it at `file:line`. When Flash and Qwen differ, the coordinator
+    checks the `file:line` directly before using either.
+- **Qwen Code takes narrow, checkable fact work only**: confirm a claim with
+  grep, collect citations, count. Never give it implementation, demos,
+  design, judgment, or open-ended agentic work, and never make it a writer.
+  A fact from Qwen alone is never the basis of a conclusion until Flash or
+  the coordinator has confirmed it at `file:line`. Measured 2026-11-20: on the
+  same demo brief Qwen's popup was clipped, the screen did not reproduce, and
+  it put canvas-confetti at 15 KB gzip when it measures 4.4 KB. Launch and
+  brief it with `references/qwen-execution.md` — `worker-start` does not
+  launch it, and it never sends `worker_done`.
 - **Gemini 4 Argon High** (`--agent antigravity --model gemini-4-argon-high`)
-  is a **scarce tiebreaker**. Its Pro quota is weekly-only with no 5-hour
-  refresh, and one research task consumed 14% of it (2026-10-19). Use it only:
-  - when the two judgment voices (Claude and Codex, from 2026-11-16 Claude
-    and the OpenCode judgment voice) disagree on a point that matters;
-  - after 2026-11-16, as an added judgment voice on high-stakes reviews
-    (pre-prod, design decisions). Otherwise, judgment is Claude plus the
-    OpenCode judgment voice, with Flash evidence.
-- **Qwen Code is parked** (2026-10-19) while its workstation is being upgraded.
-  Launch it only when the user names it. When the user brings it back, restore
-  `references/qwen-execution.md` and `qwen-verifier-loop.md` from
-  `~/.claude/skills-backup/qwen-parked-20261019/` (also in this repo's git history before the 2026-10-19 commit), re-measure it, and decide
-  with the user how it shares fact collection with Flash.
+  is **scarce**. Its Pro quota is weekly-only with no 5-hour refresh, and one
+  research task consumed 14% of it (2026-10-19). Use it only:
+  - as the second judgment voice on high-stakes reviews (pre-prod, design
+    decisions);
+  - as the tiebreaker when the Claude worker and the coordinator's synthesis
+    disagree on a point that matters.
+  Otherwise, judgment is Claude plus the coordinator's synthesis, with Flash
+  and Qwen evidence.
 - Antigravity also serves Claude 5.5 models and `gpt-oss-120b`. Never pick
   them: the Claude models duplicate our Claude family, and `gpt-oss-120b` is
-  not GPT-6.1 Sol and does not replace Codex.
-- **OpenCode Go** (`--agent opencode --model opencode-go/<id>`, Go Plus
-  subscription, user decision 2026-11-06) adds families that are not Google,
-  Anthropic or OpenAI. Its catalog changes often, so **this skill names roles,
-  not model ids**: pick the id per wave with the selection procedure in
-  `references/model-and-effort.md` §3b and record it in the topology
-  announcement. Roles:
-  - **OpenCode judgment voice** — the non-Claude judgment slot. From
-    2026-11-16 it takes Codex's place in the default judgment pair; before
-    then, use it when Codex or Claude lacks headroom. Until its review quality
-    is measured here, give it the same brief as Claude and compare.
-  - **OpenCode fact worker** — fact collection when Gemini Flash is unavailable
-    or its bucket is exhausted, under the same Flash rules: narrow, cited,
-    `not found` allowed, no judgment.
-  - **OpenCode Argon** — a second Argon pool for the tiebreaker slot when the
-    Antigravity Argon bucket is low. The tiebreaker-only rule still applies.
-  - In Orca, `--effort` is unsupported for OpenCode, and `--model` needs an
-    existing worktree (`--worktree current` or a selector), not `new-*`.
-  - Models the Go workspace serves only under the Global region (hosted
-    outside the EU/US; DeepSeek on 2026-11-06) are used only where the
-    project's data policy allows the Global region.
-- **Free and data-sharing models** (every `*-free` id, `big-pickle`, the
-  `opencode/*` Zen free models, any `*-contributor*` model) retain or train on
-  prompts. Use them only where the project's data policy allows them.
-  The user's default (2026-11-06) is banned on company projects and allowed
-  on personal ones.
+  not GPT-6.1 Sol.
 
 1. **An explicit request wins outright.** A named family or count is preserved
    exactly. If a requested family is unavailable, say so and stop; never
@@ -193,31 +191,33 @@ Argon's quota):
 2. **Never spawn the coordinator's own family for diversity alone.** Diversity
    means a family the coordinator is not. Add a same-family worker only when
    the user asks for it or same-family replication is itself the point. When
-   the coordinator is Claude, the judgment slot is Codex (until 2026-11-16, then the OpenCode judgment voice),
-   and the coordinator's own synthesis is the second view.
-3. **The default flexible pool is one Claude worker plus one Codex worker for
-   judgment, plus Gemini 3.8 Flash workers for any separable fact
-   collection.** After 2026-11-16 it is one Claude worker plus one OpenCode judgment voice,
-   plus Flash. The coordinator is outside this count. Never invent duplicate
-   work merely to fill a slot.
-4. **Bulk goes to Gemini 3.8 Flash.** Additional flexible slots for broad
-   exploration, file sweeps, and fan-out whose width is a judgment call go to
-   Flash. It is fast and has high throughput, but it is still metered against
-   the Antigravity Gemini bucket: check that bucket per wave.
-5. **Decompose before Flash fan-out.** Give each Flash worker one concrete
+   the coordinator is Claude, there is no other judgment family now that Codex
+   has ended (2026-11-16): the coordinator's own synthesis is the second view,
+   and Gemini 4 Argon High joins only on high-stakes reviews.
+3. **The default flexible pool is one Claude worker for judgment, plus Gemini
+   3.8 Flash and Qwen Code workers for any separable fact collection** (Codex
+   ended 2026-11-16; add Argon High on high-stakes reviews). The coordinator
+   is outside this count. Never invent duplicate work merely to fill a slot.
+4. **Bulk fact work is divided between Flash and Qwen.** Additional flexible
+   slots for broad exploration, file sweeps, and fan-out whose width is a
+   judgment call go to the two fact families, split as the family list above
+   says: more of the high-volume simple work to Qwen, which has no quota.
+   Flash is metered against the Antigravity Gemini bucket: check that bucket
+   per wave, and move all fact work to Qwen when it runs out.
+5. **Decompose before fact fan-out.** Give each Flash or Qwen worker one concrete
    question, one repository or subsystem, a bounded file set, and only the
    verified evidence it needs. The coordinator or a judgment worker sets the
-   boundaries and acceptance criteria first and reviews Flash output before it
-   is integrated.
-6. **Reserve the judgment families for judgment.** Claude, Codex and Argon
+   boundaries and acceptance criteria first and reviews Flash and Qwen output
+   before it is integrated.
+6. **Reserve the judgment families for judgment.** Claude and Argon
    slots go to the highest-value role in the wave — independent review,
    adjudication, or the synthesis input the coordinator leans on hardest. Do
    not spend one on work rule 4 covers.
-7. **Escalate rather than widen on a tie.** When the two judgment voices disagree and
-   the answer matters, add one Gemini 4 Argon High worker as the independent
+7. **Escalate rather than widen on a tie.** When the Claude worker and the
+   coordinator's synthesis disagree and the answer matters, add one Gemini 4 Argon High worker as the independent
    tiebreaker. Check the Argon bucket first; if it is low, re-run the weaker
    side once at a higher effort and put the remaining split to the user. More
-   Flash workers do not settle a disagreement about judgment.
+   Flash or Qwen workers do not settle a disagreement about judgment.
 8. **Degrade explicitly, never silently.** If a family fails readiness or its
    bucket is critical, report it, then fall back to another family for that
    slot and say so. Never quietly swap a family or drop a slot.
@@ -227,8 +227,8 @@ Argon's quota):
 Decide what kind of answer the task needs before choosing a provider. The
 distinction is whether the output is a **fact** or a **decision**.
 
-**Gemini 3.8 Flash — facts, by default.** Work whose result can be checked by
-looking:
+**Gemini 3.8 Flash and Qwen Code — facts, by default.** Work whose result can
+be checked by looking, divided between the two as the family list above says:
 
 - enumerating or counting call sites, and reconciling two workers' differing counts
 - grepping a specific claim to confirm or refute it
@@ -240,10 +240,12 @@ looking:
 - inventorying what exists: routes, indexes, fixtures, feature flags
 
 Ask for citations and an explicit "not found" when it cannot find something.
-Do not ask it to choose between options, and never let an uncited claim from it
-into a conclusion.
+Ask Qwen for the path and verbatim text, not line numbers, and derive the line
+numbers with `grep -n` (`references/qwen-execution.md`). Do not ask either to
+choose between options, and never let an uncited claim from them into a
+conclusion.
 
-**Claude and Codex (Argon as tiebreaker) — decisions.** Work whose result is a judgment:
+**Claude (Argon on high-stakes reviews and as tiebreaker) — decisions.** Work whose result is a judgment:
 
 - adjudicating a design trade-off, or two safe-but-different architectures
 - deciding whether to reverse an earlier judgment
@@ -251,14 +253,15 @@ into a conclusion.
 - reviewing whether a change is correct in intent rather than in form
 - weighing evidence that two workers disagreed about
 
-When a Flash result is the basis for one of these, Flash supplies the evidence
-and the call stays with the coordinator or a judgment worker.
+When a Flash or Qwen result is the basis for one of these, it supplies the
+evidence and the call stays with the coordinator or a judgment worker.
 
 **Then pick the model and the effort, on the same axis.** Family is only half
 the routing decision; omitting `--model`/`--effort` is a choice, not a neutral
 default. Fact collection: Gemini 3.8 Flash `low`/`medium` (`high` for careful
-tracing). Flash scores ~20% on Terminal-Bench 4.0, so keep it on narrow,
-checkable tasks, never open-ended agentic work. Ordinary implementation and
+tracing), and Qwen Code, which takes no `--model` or `--effort` because the
+gateway owns its model. Flash scores ~20% on Terminal-Bench 4.0, so keep it
+and Qwen on narrow, checkable tasks, never open-ended agentic work. Ordinary implementation and
 single-dimension review: Sonnet 5.5 or `gpt-6.1-sol` at `medium`. Adversarial
 review or adjudication: Opus 5.5 at `high`/`xhigh` and `gpt-6.1-sol` at
 `high`/`xhigh`; tiebreak with `gemini-4-argon-high`. Fable 5.1 is a narrative
@@ -269,18 +272,20 @@ effort before reaching for Astra; use `gpt-6-astra` only on request.
 
 **Availability is measured, never inferred from a help string.** Usable here:
 `claude`, `antigravity` (verified end to end through `worker-start` on
-2026-10-19 with `gemini-3.8-flash-medium`), `opencode` (verified end to end
-2026-11-06 through `worker-start`; model ids per wave, §3b), and `codex` until 2026-11-16.
-List Antigravity's models with `agy models` and OpenCode's with
-`opencode models`. Confirm per wave with `orca account
-list --json`: Antigravity reports separate buckets for Gemini models, Gemini 4
-Argon, and Claude/GPT models. Read the Gemini bucket before a Flash fan-out,
-and the Argon bucket before any Argon slot. Read `rateLimits.opencodeGo`
-(`session` 5h, `weekly`, `monthly`) before any OpenCode slot. Report an unavailable family
-rather than substituting another.
+2026-10-19 with `gemini-3.8-flash-medium`), and Qwen Code through the
+low-level path in `references/qwen-execution.md` (measured 2026-11-20;
+`worker-start --agent qwen` returns `agent_unconfigured`). `codex` was usable
+until 2026-11-16. List Antigravity's models with `agy models`. Confirm per
+wave with `orca account list --json`: Antigravity reports separate buckets for
+Gemini models, Gemini 4 Argon, and Claude/GPT models. Read the Gemini bucket
+before a Flash fan-out, and the Argon bucket before any Argon slot. Qwen has no
+quota to read; check that its gateway answers instead
+(`references/quota-and-readiness.md`). Report an unavailable family rather
+than substituting another.
 
 `references/model-and-effort.md` has the Claude and Codex per-model tiers,
-effort ladders, and misrouting traps. Its Qwen rows apply only while Qwen is parked-and-restored.
+effort ladders, and misrouting traps. `references/qwen-execution.md` has
+Qwen's launch path, brief rules, and completion check.
 
 **State output constraints explicitly.** For bounded templates, fixed section
 order, or hard length limits, spell out every constraint in the brief and
@@ -382,9 +387,12 @@ the other worker's findings before the cross-review phase.
 1. Create or select the exact number of dedicated fresh worker terminals for
    the requested or derived agent pool. **The launch path depends on the
    Orca version** (`orca --version`; `references/model-and-effort.md` §1.1):
-   on `1.4.218`+ use `worker-start` for claude, codex, antigravity and
-   opencode (antigravity measured 2026-10-19, opencode 2026-11-06 on 1.4.249). Only below `1.4.217` does codex need
-   the low-level `terminal create` + `dispatch --inject` path. After a Codex
+   on `1.4.218`+ use `worker-start` for claude, codex and antigravity
+   (antigravity measured 2026-10-19). Only below `1.4.217` does codex need
+   the low-level `terminal create` + `dispatch --inject` path. Qwen Code
+   always takes that low-level path plus a `terminal send --enter`, because
+   `worker-start --agent qwen` returns `agent_unconfigured` (Orca 1.4.262,
+   2026-11-20); follow `references/qwen-execution.md`. After a Codex
    `worker-start`, read the screen for its update menu (enaible/AGENTS.md).
 2. Wait until each terminal is ready before injection — by reading its screen
    for the composer, not with `terminal wait --for tui-idle`, which times out
@@ -402,7 +410,9 @@ the other worker's findings before the cross-review phase.
    also emits on inactivity and on provider-error text.
 6. Treat a wait timeout as "no new message", not as worker failure.
 7. Accept completion only through a valid `worker_done` from the worker that
-   owns the active dispatch.
+   owns the active dispatch. Qwen Code is the one exception: it never sends
+   `worker_done`, so its completion is the result file named in its brief,
+   inspected by the coordinator (`references/qwen-execution.md`).
 8. Handle questions and escalations promptly. Create a decision gate only when
    a user choice would materially change scope, risk, or outcome.
 9. Dispatch dependent review or integration tasks only after their prerequisites
@@ -464,6 +474,7 @@ rules sound familiar — each holds requirements this file only names.
 |---|---|
 | choose agent families for a wave, or check whether a provider has room | `references/quota-and-readiness.md` |
 | launch any worker (which path works per agent), pick its model or effort, or check which agents exist here | `references/model-and-effort.md` |
+| launch a Qwen Code worker, write its brief, or decide it has finished | `references/qwen-execution.md` |
 | dispatch, and for as long as any worker is live | `references/supervision.md` |
 | set up cross-review, or review a pull request | `references/review-topologies.md` |
 
