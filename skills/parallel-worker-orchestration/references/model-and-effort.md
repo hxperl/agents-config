@@ -1,7 +1,7 @@
 # Choosing the model and the reasoning effort for a worker
 
 Loaded when a wave launches a fresh worker. SKILL.md routes by **family**
-(Claude, Gemini on Antigravity, Qwen Code, and Codex until 2026-11-16); this
+(Claude, Gemini on Antigravity, Qwen Code, and Codex); this
 file is the tier below it — which
 model inside the family, and how hard it should think.
 
@@ -19,7 +19,7 @@ Families decided by the user on 2026-10-19 and 2026-11-20:
 |---|---|---|
 | `claude` | judgment | 1 account, active; `worker-start` works (Orca `1.4.216`+) |
 | `antigravity` | facts via Gemini 3.8 Flash (shared with Qwen); Gemini 4 Argon High as the high-stakes second voice and tiebreaker | Google AI Pro, annual plan. `agy` 1.4.2 at `~/.local/bin/agy`. `worker-start --agent antigravity --model gemini-3.8-flash-medium` reached `ready`, and `worker_done` settled `succeeded` (2026-10-19, Orca 1.4.224) |
-| `codex` | — | `gpt-6.1-sol`; **subscription ended 2026-11-16**. Report Codex as unavailable instead of launching it |
+| `codex` | judgment, cross-review | `gpt-6.1-sol`; active |
 | `qwen-code` | narrow, checkable facts only, shared with Flash; no quota | `qwen` 0.28.0, model `qwen3.8-27b` through the company gateway, `tools.approvalMode: yolo` (measured 2026-11-20). `worker-start --agent qwen-code --spec-file … --worktree current` started it (2026-11-20, Orca 1.4.262; launch command `qwen --approval-mode yolo`). The id is `qwen-code`: `--agent qwen` returns `agent_unconfigured`. Brief rules and completion check: `qwen-execution.md` |
 | `gemini`, `kimi`, `minimax`, `grok` (direct CLIs) | — | present in `rateLimits`, `unavailable` |
 | `cursor` | — | not in `rateLimits` at all |
@@ -153,10 +153,7 @@ says nothing about what a wave cost.
 
 ---
 
-## 5. Codex — ended 2026-11-16
-
-Kept for the record and for a user who brings Codex back; do not launch it
-otherwise.
+## 5. Codex
 
 Authoritative model list: `~/.codex/models_cache.json`.
 
@@ -188,9 +185,8 @@ Task size is a poor guide.
 | Adjudicate a disagreement; failure semantics, concurrency | `claude-opus-5-5` `xhigh` | tiebreaker `gemini-4-argon-high` |
 | Long-form prose a person will read | `claude-fable-5-1` `high` | — |
 
-Until 2026-11-16 the judgment pair was Opus 5.5 ↔ `gpt-6.1-sol`. Now judgment
-is Opus 5.5 plus the coordinator's synthesis, with `gemini-4-argon-high` as
-the second voice on high-stakes reviews. When Opus and the coordinator split on
+The judgment pair is Opus 5.5 ↔ `gpt-6.1-sol`. Add `gemini-4-argon-high` as
+the second voice on high-stakes reviews or tiebreaker. When Opus and Codex split on
 a point that matters, check the Argon bucket and add `gemini-4-argon-high` as
 tiebreaker. If
 the bucket is low, re-run the weaker side once at a higher effort, then put the

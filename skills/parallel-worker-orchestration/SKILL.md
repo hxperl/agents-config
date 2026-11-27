@@ -75,9 +75,8 @@ once per project and recorded in the project's rules file. Never infer it.
    project's content to any other provider.
 
 Families that the policy excludes are unavailable for this run, not
-substitutable. Codex is past 2026-11-16, so judgment is Claude plus the
-coordinator's own synthesis. Gemini 4 Argon High is the added voice on
-high-stakes reviews only.
+substitutable. Judgment is Claude and Codex plus the coordinator's synthesis.
+Gemini 4 Argon High is the added voice on high-stakes reviews and tiebreaks.
 
 Qwen Code reaches its model through a company gateway that logs prompts
 (OTLP, `logPrompts: true`, measured 2026-11-20). When the policy allows Qwen on
@@ -144,11 +143,8 @@ here, and none of them may reduce an explicit worker count.
 The worker families on this machine (user decisions, 2026-10-19 after
 measuring Argon's quota, and 2026-11-20):
 
-- **Claude** (`--agent claude`) is the judgment family. **Codex**
-  (`--agent codex`, `gpt-6.1-sol`) was the second judgment voice until its
-  subscription ended on **2026-11-16**. From that date Codex is unavailable:
-  say so instead of launching it. Judgment is now one Claude worker plus the
-  coordinator's own synthesis.
+- **Claude** (`--agent claude`) and **Codex** (`--agent codex`, `gpt-6.1-sol`)
+  are the judgment and cross-review families.
 - **Gemini 3.8 Flash** (`--agent antigravity --model
   gemini-3.8-flash-<low|medium|high>`) and **Qwen Code** (`qwen3.8-27b`
   through the company gateway) share fact collection. Flash draws on
@@ -190,13 +186,9 @@ measuring Argon's quota, and 2026-11-20):
    substitute a different one.
 2. **Never spawn the coordinator's own family for diversity alone.** Diversity
    means a family the coordinator is not. Add a same-family worker only when
-   the user asks for it or same-family replication is itself the point. When
-   the coordinator is Claude, there is no other judgment family now that Codex
-   has ended (2026-11-16): the coordinator's own synthesis is the second view,
-   and Gemini 4 Argon High joins only on high-stakes reviews.
-3. **The default flexible pool is one Claude worker for judgment, plus Gemini
-   3.8 Flash and Qwen Code workers for any separable fact collection** (Codex
-   ended 2026-11-16; add Argon High on high-stakes reviews). The coordinator
+   the user asks for it or same-family replication is itself the point.
+3. **The default flexible pool is one judgment worker (Claude or Codex), plus Gemini
+   3.8 Flash and Qwen Code workers for separable fact collection** (add Argon High on high-stakes reviews). The coordinator
    is outside this count. Never invent duplicate work merely to fill a slot.
 4. **Bulk fact work is divided between Flash and Qwen.** Additional flexible
    slots for broad exploration, file sweeps, and fan-out whose width is a
@@ -272,9 +264,8 @@ effort before reaching for Astra; use `gpt-6-astra` only on request.
 
 **Availability is measured, never inferred from a help string.** Usable here:
 `claude`, `antigravity` (verified end to end through `worker-start` on
-2026-10-19 with `gemini-3.8-flash-medium`), and `qwen-code` (started through
-`worker-start` on 2026-11-20; `references/qwen-execution.md`). `codex` was usable
-until 2026-11-16. List Antigravity's models with `agy models`. Confirm per
+2026-10-19 with `gemini-3.8-flash-medium`), `codex`, and `qwen-code` (started through
+`worker-start` on 2026-11-20; `references/qwen-execution.md`). List Antigravity's models with `agy models`. Confirm per
 wave with `orca account list --json`: Antigravity reports separate buckets for
 Gemini models, Gemini 4 Argon, and Claude/GPT models. Read the Gemini bucket
 before a Flash fan-out, and the Argon bucket before any Argon slot. Qwen has no

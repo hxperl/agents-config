@@ -43,8 +43,7 @@ implicitly.
 
 For every PR, assign one Claude worker by default to review the verified
 base-to-head diff; the coordinator's own independent review is the second view.
-Codex (`gpt-6.1-sol`) was the second reviewer until its subscription ended on
-2026-11-16. Add Gemini 4 Argon High as a second reviewer on pre-prod or
+Codex (`gpt-6.1-sol`) and Claude serve as judgment and review voices. Add Gemini 4 Argon High as a second reviewer on pre-prod or
 design-critical PRs, and as the tiebreaker (see the consensus round). Add
 Gemini 3.8 Flash and Qwen Code workers when the PR needs bulk evidence
 (call-site counts, citation sweeps), divided between them as SKILL.md says;
