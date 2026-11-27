@@ -19,7 +19,10 @@ alwaysApply: false
 
 ## 1. 기본 원칙 (Core Philosophy)
 
-1. **Frontline Heavy (Qwen 중심 사실 수집):**
+1. **자율적 Jira 작업 발행 및 관리 (Autonomous Jira Operation):**
+   * 리팩토링이나 기능 작업 시 사용자에게 일일이 묻지 않고, 관련된 상위 에픽(Epic) 하위에 직접 Task("개발 작업" 타입, assignee: 이건석)를 스스로 제목과 내용을 작성하여 발급한다.
+   * 발급된 티켓 번호(`MP2-XXXX`)를 기반으로 브랜치를 생성하고, 커밋 및 PR 규칙을 일관되게 준수하여 작업을 완수한다.
+2. **Frontline Heavy (Qwen 중심 사실 수집):**
    * 반복적이고 대규모인 파일 탐색, grep, 정량 카운트, 코드 스니펫 추출은 무제한 쿼터인 **Qwen Code**가 최전방에서 도맡는다.
    * Flash(코디네이터)는 전체 파이프라인 관리, 증거 검증, 스크립트 실행(`flutter test`, `dart format` 등), 초안 작성을 총괄한다.
 2. **High-Tier Judgment (Claude & Codex 교차 활용):**
