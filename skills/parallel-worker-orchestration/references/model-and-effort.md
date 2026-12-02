@@ -18,9 +18,9 @@ Families decided by the user on 2026-10-19 and 2026-11-20:
 | Agent id | Role | State on this machine |
 |---|---|---|
 | `claude` | judgment | 1 account, active; `worker-start` works (Orca `1.4.216`+) |
-| `antigravity` | facts via Gemini 3.8 Flash (shared with Qwen); Gemini 4 Argon High as the high-stakes second voice and tiebreaker | Google AI Pro, annual plan. `agy` 1.4.2 at `~/.local/bin/agy`. `worker-start --agent antigravity --model gemini-3.8-flash-medium` reached `ready`, and `worker_done` settled `succeeded` (2026-10-19, Orca 1.4.224) |
+| `antigravity` | Hydrogen Low for bounded facts and Carbon High for optional independent judgment | `agy` 1.5.21 listed both IDs on 2026-12-02. Confirm dispatch via the Orca receipt and worker output. |
 | `codex` | judgment, cross-review | `gpt-6.1-sol`; active |
-| `qwen-code` | narrow, checkable facts only, shared with Flash; no quota | `qwen` 0.28.0, model `qwen3.8-27b` through the company gateway, `tools.approvalMode: yolo` (measured 2026-11-20). `worker-start --agent qwen-code --spec-file … --worktree current` started it (2026-11-20, Orca 1.4.262; launch command `qwen --approval-mode yolo`). The id is `qwen-code`: `--agent qwen` returns `agent_unconfigured`. Brief rules and completion check: `qwen-execution.md` |
+| `qwen-code` | narrow, checkable facts only, shared with Hydrogen; no quota | `qwen` 0.28.0, model `qwen3.8-27b` through the company gateway, `tools.approvalMode: yolo` (measured 2026-11-20). `worker-start --agent qwen-code --spec-file … --worktree current` started it (2026-11-20, Orca 1.4.262; launch command `qwen --approval-mode yolo`). The id is `qwen-code`: `--agent qwen` returns `agent_unconfigured`. Brief rules and completion check: `qwen-execution.md` |
 | `gemini`, `kimi`, `minimax`, `grok` (direct CLIs) | — | present in `rateLimits`, `unavailable` |
 | `cursor` | — | not in `rateLimits` at all |
 
@@ -72,61 +72,30 @@ never a per-token figure.
 
 ## 3. Gemini on Antigravity
 
-`agy models` lists the models; re-read it after an `agy update`. The research
-below was done on 2026-10-19 by two independent workers (Claude Opus 5.5 and
-Gemini 4 Argon High), and the sources agreed.
+Confirm the signed-in account's exact IDs with `agy models`. Select a
+pinned thinking level and confirm `launch.effective` after launch.
 
-**Gemini 3.8 Flash.** Released 2026-09-02, GA. Google calls it "our most
-intelligent workhorse model". Specs: 1M input context, 65,536-token output.
+- **Hydrogen Low** is the starting point for bounded fact work formerly handled
+  by 3.8 Flash. Google's Terminal-Bench 4.1 comparison reports 57% versus Flash's
+  18.2% using Hydrogen **High**. Evaluate Low on a representative task before
+  widening the wave. [Google's Hydrogen announcement](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-hydrogen/)
+- **Availability.** Google's current plan matrix lists Flash and Argon under
+  Enterprise. Hydrogen Low and Carbon High appeared locally on 2026-12-02.
+  Honor an explicitly named model when its exact ID is available.
+  [Antigravity model matrix](https://antigravity.google/docs/models)
+- **Quota.** Hydrogen and Carbon share the Gemini quota on paid Pro. The local
+  account drew down its quota faster with Hydrogen than with 3.8 Flash in the
+  operator's observation on 2026-12-02. Check current headroom and task cost.
+  Google does not publish a fixed quota conversion.
+  [Antigravity plans](https://antigravity.google/docs/plans)
 
-- Strengths: fast, about 86–160 output tok/s (OpenRouter, Artificial Analysis).
-- Weaknesses: very verbose. Terminal-Bench 4.0 is only about 19–20%
-  ([Vals](https://www.vals.ai/benchmarks/terminal-bench-4)), against about 65%
-  for Opus 5.5.
-- Use it for **narrow, checkable** tasks only: grep, count, transcribe, cite.
-  Never open-ended agentic work or judgment.
-
-**Gemini 4 Argon.** API GA 2026-10-13. Google calls it a "frontier model for
-real-world coding … and cyber defense". Specs: 1M unified input+output window.
-
-- Strengths:
-  - DeepSWE v1.1 77.9% and CWE-bench 68% (Google).
-  - Lowest reported hallucination rate: 15% on AA-Omniscience.
-- Weaknesses:
-  - Terminal-Bench 4.0 about 57%, behind Opus and Sonnet 5.5.
-  - Slow: about 37–46 tok/s, and the model card lists "occasional slowness or
-    timeout". The 2026-10-19 research task took about 20 minutes, against
-    about 4 for Opus.
-- One third-party trial used it as an adversarial reviewer
-  ([tkakkie/ribbitto#1041](https://github.com/tkakkie/ribbitto/issues/1041)):
-  it made complementary finds, had zero false positives, and missed some
-  defects. That is a small sample.
-
-**Suffixes are thinking levels** (Antigravity models docs):
-- `LOW`: high-throughput, low complexity.
-- `MEDIUM`: the default; balanced.
-- `HIGH`: deep multi-step reasoning, verification.
-- No token budget per level is published. `MINIMAL` is unsupported.
-- Always pin the suffix. Argon's agy default is reported inconsistently.
-
-**Quota (Google AI Pro)** — no numbers are published:
-- "Gemini Models": 5-hour refresh up to a weekly cap. Flash uses it.
-- "Gemini 4 Argon": **weekly-only**, separate. One research task used **14%**.
-- "Claude and GPT models": a separate bucket.
-
-| Model id | Slot |
+| Model ID | Slot |
 |---|---|
-| `gemini-3.8-flash-low` | bulk fact collection: one grep, one transcription, counting |
-| `gemini-3.8-flash-medium` | fact collection across several files; citation sweeps; reconciling counts |
-| `gemini-3.8-flash-high` | careful fact tracing (call chains, data flow). Escalate to Sonnet 5.5 if it stalls |
-| `gemini-4-argon-high` | the second judgment voice on high-stakes reviews, and the tiebreaker when the Claude worker and the coordinator's synthesis disagree |
-| `gemini-4-argon-low`/`-medium` | not used — they spend the scarce Argon bucket without the judgment depth |
+| `gemini-4-hydrogen-low` | Bounded fact collection and independent evidence checks |
+| `gemini-4-hydrogen-medium` | Focused call-chain or data-flow tracing that needs more analysis |
+| `gemini-4-carbon-high` | Optional independent review for a high-stakes question, subject to availability and shared quota |
 
-Antigravity also serves `claude-opus-5-5-*`, `claude-sonnet-5-5-*` and
-`gpt-oss-120b-medium`. **Do not pick them.**
-- The Claude models duplicate our Claude family.
-- `gpt-oss-120b` is an open-weight model. It is **not** GPT-6.1 Sol, so it does
-  not stand in for Codex.
+For Claude and Codex slots, use the distinct worker families in SKILL.md.
 
 ---
 
@@ -134,7 +103,7 @@ Antigravity also serves `claude-opus-5-5-*`, `claude-sonnet-5-5-*` and
 
 | Model id | Reach for it when |
 |---|---|
-| `claude-haiku-4-5-20251001` | Fact work that must finish on a clock when Flash and Qwen are unavailable |
+| `claude-haiku-4-5-20251001` | Fact work that must finish on a clock when Hydrogen and Qwen are unavailable |
 | `claude-sonnet-5-5` | Ordinary implementation, writing tests, single-dimension review |
 | `claude-opus-5-5` | **Judgment pair slot**: adjudication, adversarial review, coordination |
 | `claude-fable-5-1` | Long-form prose a person will read end to end. **Not** code review |
@@ -161,7 +130,7 @@ Authoritative model list: `~/.codex/models_cache.json`.
   decided on 2026-10-01 that it spends far fewer tokens than Astra for the
   result.
 - `gpt-6-astra` — only when the user asks.
-- `gpt-6-luna` — fallback fact slot when neither Flash nor Haiku is usable.
+- `gpt-6-luna` — fallback fact slot when neither Hydrogen nor Haiku is usable.
 - `gpt-6-sol` and the GPT-5.x line — superseded; do not pick.
 
 Effort ladder: `low | medium | high | xhigh | max | ultra`. Luna stops at `max`.
@@ -177,42 +146,39 @@ Task size is a poor guide.
 
 | Kind of work | Default | Fallback |
 |---|---|---|
-| Enumerate, count, transcribe, grep a claim, collect citations | divided between `gemini-3.8-flash-low`/`-medium` and Qwen Code; more of the high-volume simple work to Qwen | Qwen Code alone when the Gemini bucket is out, then Haiku 4.5 `low` |
-| Careful fact tracing (call chains, data flow) | `gemini-3.8-flash-high` | `claude-sonnet-5-5` `medium` |
+| Enumerate, count, transcribe, grep a claim, collect citations | Qwen Code for permitted bulk work; `gemini-4-hydrogen-low` for bounded assignments or independent checks | Qwen Code alone when the Gemini bucket is out, then Haiku 4.5 `low` |
+| Careful fact tracing (call chains, data flow) | `gemini-4-hydrogen-medium` | `claude-sonnet-5-5` `medium` |
 | Implement against a stated contract; write tests | `claude-sonnet-5-5` / `gpt-6.1-sol` `medium` | — |
 | Single-dimension review (one checklist over one diff) | `claude-sonnet-5-5` / `gpt-6.1-sol` `medium` | — |
-| Adversarial review; hunt the defect nobody has named | `claude-opus-5-5` `high` | add `gemini-4-argon-high` on high-stakes reviews |
-| Adjudicate a disagreement; failure semantics, concurrency | `claude-opus-5-5` `xhigh` | tiebreaker `gemini-4-argon-high` |
+| Adversarial review; hunt the defect nobody has named | `claude-opus-5-5` `high` | add `gemini-4-carbon-high` on high-stakes reviews |
+| Adjudicate a disagreement; failure semantics, concurrency | `claude-opus-5-5` `xhigh` | tiebreaker `gemini-4-carbon-high` |
 | Long-form prose a person will read | `claude-fable-5-1` `high` | — |
 
-The judgment pair is Opus 5.5 ↔ `gpt-6.1-sol`. Add `gemini-4-argon-high` as
-the second voice on high-stakes reviews or tiebreaker. When Opus and Codex split on
-a point that matters, check the Argon bucket and add `gemini-4-argon-high` as
-tiebreaker. If
-the bucket is low, re-run the weaker side once at a higher effort, then put the
-remaining split to the user.
+The judgment pair is Opus 5.5 and `gpt-6.1-sol`. Add Carbon High for a
+high-stakes review or a material disagreement when the model and shared Gemini
+quota are available. Otherwise, re-run the weaker review once at higher effort
+and put any remaining disagreement to the user.
 
 ---
 
 ## 7. Misrouting traps
 
 - **"Most capable" is not one ordering.** Fable 5.1 is a narrative specialist.
-  Opus 5.5 and Argon High are the reviewers.
+  Opus 5.5 and Carbon High are the reviewers.
 - **Do not raise effort to compensate for a vague brief.** Tighten scope,
   evidence requirements and acceptance criteria first.
-- **Do not lower effort on the wave's most important slot.** Save capacity by
-  sending mechanical work to Flash, not by asking the adjudicator to think less.
-- **Flash is fast, not free.** It is metered on the Gemini buckets. Shape briefs
-  to finish in few turns, and never let an uncited Flash claim into a
-  conclusion.
+- **Keep the required judgment depth.** Give approved bulk discovery to Qwen
+  and limit Hydrogen to bounded, verifiable assignments.
+- **Measure Hydrogen headroom before increasing concurrency.** Check quota
+  around a representative task and confirm material claims directly.
 - **Qwen has no quota, but its output quality is poor** (user, 2026-11-20). Narrow, checkable
   fact work only — never implementation, demos, design or judgment
   (`qwen-execution.md`). A Qwen-only fact is not evidence for a conclusion
-  until Flash or the coordinator confirms it at `file:line`.
+  until Hydrogen or the coordinator confirms it at `file:line`.
 - **Do not pick Claude or GPT models inside Antigravity** (§3).
 - **The project's data policy outranks quota.** Never route to an excluded family or a free model because it has headroom, and Qwen's lack of quota does not override a policy that excludes it.
-- **Argon is weekly-only and slow.** Never use it for fact work or ordinary
-  review. Check its bucket before each slot.
+- **Carbon shares Gemini quota with Hydrogen.** Reserve it for a material
+  judgment assignment and check headroom for both uses.
 - **A smaller model at high effort is not a bigger model.**
 - **Reusing a terminal silently reuses its model.** Start a fresh worker when a
   follow-up needs a different tier.

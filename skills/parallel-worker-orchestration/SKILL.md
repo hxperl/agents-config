@@ -76,7 +76,7 @@ once per project and recorded in the project's rules file. Never infer it.
 
 Families that the policy excludes are unavailable for this run, not
 substitutable. Judgment is Claude and Codex plus the coordinator's synthesis.
-Gemini 4 Argon High is the added voice on high-stakes reviews and tiebreaks.
+Gemini 4 Carbon High is an optional additional reviewer for high-stakes decisions.
 
 Qwen Code reaches its model through a company gateway that logs prompts
 (OTLP, `logPrompts: true`, measured 2026-11-20). When the policy allows Qwen on
@@ -140,43 +140,27 @@ They are independent of which agent is coordinating; determine the coordinator's
 own family first, then apply them in order. Rule 1 outranks every other rule
 here, and none of them may reduce an explicit worker count.
 
-The worker families on this machine (user decisions, 2026-10-19 after
-measuring Argon's quota, and 2026-11-20):
+Use the [model and effort guide](references/model-and-effort.md) for current IDs.
 
-- **Claude** (`--agent claude`) and **Codex** (`--agent codex`, `gpt-6.1-sol`)
-  are the judgment and cross-review families.
-- **Gemini 3.8 Flash** (`--agent antigravity --model
-  gemini-3.8-flash-<low|medium|high>`) and **Qwen Code** (`qwen3.8-27b`
-  through the company gateway) share fact collection. Flash draws on
-  Antigravity's 5-hour-refreshed Gemini bucket; Qwen has no usage quota
-  (user, 2026-11-20). Split them this way:
-  - **Divide by default.** Assign a fact wave's independent work units to
-    Flash and Qwen between them, rather than sending them all to Flash; this
-    also saves Flash quota. Load more of the high-volume simple work
-    (repeated checks, bulk grep and citation sweeps) onto Qwen.
-  - When the Gemini bucket runs out, all fact work moves to Qwen.
-  - A fact that will be the basis of a conclusion is cross-checked: the same
-    question goes to Flash and Qwen independently, or the coordinator
-    confirms it at `file:line`. When Flash and Qwen differ, the coordinator
-    checks the `file:line` directly before using either.
+- **Claude** and **Codex** (`gpt-6.1-sol`) are the judgment and cross-review families.
+- **Qwen Code** takes most repetitive, checkable fact collection when the
+  project policy permits it. Use **Gemini 4 Hydrogen Low** (`gemini-4-hydrogen-low`)
+  for bounded Antigravity assignments and independently checking key evidence.
+  Confirm available model IDs and shared Gemini quota before adding slots.
+  When Gemini is exhausted, use permitted Qwen fact work and have the
+  coordinator verify each material claim at `file:line`.
 - **Qwen Code takes narrow, checkable fact work only**: confirm a claim with
   grep, collect citations, count. Never give it implementation, demos,
   design, judgment, or open-ended agentic work, and never make it a writer.
-  A fact from Qwen alone is never the basis of a conclusion until Flash or
+  A fact from Qwen alone is never the basis of a conclusion until Hydrogen or
   the coordinator has confirmed it at `file:line`. Measured 2026-11-20: on the
   same demo brief Qwen's popup was clipped, the screen did not reproduce, and
   it put canvas-confetti at 15 KB gzip when it measures 4.4 KB. Launch it
   with `worker-start --agent qwen-code` and brief it with
   `references/qwen-execution.md`, which also says how to tell it has finished.
-- **Gemini 4 Argon High** (`--agent antigravity --model gemini-4-argon-high`)
-  is **scarce**. Its Pro quota is weekly-only with no 5-hour refresh, and one
-  research task consumed 14% of it (2026-10-19). Use it only:
-  - as the second judgment voice on high-stakes reviews (pre-prod, design
-    decisions);
-  - as the tiebreaker when the Claude worker and the coordinator's synthesis
-    disagree on a point that matters.
-  Otherwise, judgment is Claude plus the coordinator's synthesis, with Flash
-  and Qwen evidence.
+- **Gemini 4 Carbon High** (`gemini-4-carbon-high`) is an optional judgment
+  voice for high-stakes reviews and material disagreements when available.
+  Reserve capacity for it in the shared Gemini quota before adding fact workers.
 - Antigravity also serves Claude 5.5 models and `gpt-oss-120b`. Never pick
   them: the Claude models duplicate our Claude family, and `gpt-oss-120b` is
   not GPT-6.1 Sol.
@@ -187,29 +171,19 @@ measuring Argon's quota, and 2026-11-20):
 2. **Never spawn the coordinator's own family for diversity alone.** Diversity
    means a family the coordinator is not. Add a same-family worker only when
    the user asks for it or same-family replication is itself the point.
-3. **The default flexible pool is one judgment worker (Claude or Codex), plus Gemini
-   3.8 Flash and Qwen Code workers for separable fact collection** (add Argon High on high-stakes reviews). The coordinator
-   is outside this count. Never invent duplicate work merely to fill a slot.
-4. **Bulk fact work is divided between Flash and Qwen.** Additional flexible
-   slots for broad exploration, file sweeps, and fan-out whose width is a
-   judgment call go to the two fact families, split as the family list above
-   says: more of the high-volume simple work to Qwen, which has no quota.
-   Flash is metered against the Antigravity Gemini bucket: check that bucket
-   per wave, and move all fact work to Qwen when it runs out.
-5. **Decompose before fact fan-out.** Give each Flash or Qwen worker one concrete
-   question, one repository or subsystem, a bounded file set, and only the
-   verified evidence it needs. The coordinator or a judgment worker sets the
-   boundaries and acceptance criteria first and reviews Flash and Qwen output
-   before it is integrated.
-6. **Reserve the judgment families for judgment.** Claude and Argon
-   slots go to the highest-value role in the wave — independent review,
-   adjudication, or the synthesis input the coordinator leans on hardest. Do
-   not spend one on work rule 4 covers.
-7. **Escalate rather than widen on a tie.** When the Claude worker and the
-   coordinator's synthesis disagree and the answer matters, add one Gemini 4 Argon High worker as the independent
-   tiebreaker. Check the Argon bucket first; if it is low, re-run the weaker
-   side once at a higher effort and put the remaining split to the user. More
-   Flash or Qwen workers do not settle a disagreement about judgment.
+3. **The default flexible pool has a judgment worker (Claude or Codex) and
+   fact workers for independent assignments.** The coordinator is outside
+   this count. Use Qwen for permitted bulk discovery and Hydrogen Low for
+   bounded work or independent checks that add distinct evidence.
+4. **Size the Hydrogen wave by observed quota use.** Check shared Gemini
+   headroom around a representative task before scaling concurrency.
+5. **Decompose before fact fan-out.** Give each fact worker one concrete
+   question, one repository or subsystem, and a bounded set of evidence.
+   Confirm material claims directly and resolve discrepancies at `file:line`.
+6. **Reserve judgment workers for decisions**, independent review, or synthesis.
+7. **Escalate material disagreement.** Add Carbon High if the project policy,
+   model catalog, and remaining Gemini quota allow it. Otherwise, re-run the
+   weaker side once at higher effort and put any remaining split to the user.
 8. **Degrade explicitly, never silently.** If a family fails readiness or its
    bucket is critical, report it, then fall back to another family for that
    slot and say so. Never quietly swap a family or drop a slot.
@@ -219,7 +193,7 @@ measuring Argon's quota, and 2026-11-20):
 Decide what kind of answer the task needs before choosing a provider. The
 distinction is whether the output is a **fact** or a **decision**.
 
-**Gemini 3.8 Flash and Qwen Code — facts, by default.** Work whose result can
+**Gemini 4 Hydrogen Low and Qwen Code — facts, by default.** Work whose result can
 be checked by looking, divided between the two as the family list above says:
 
 - enumerating or counting call sites, and reconciling two workers' differing counts
@@ -237,7 +211,7 @@ numbers with `grep -n` (`references/qwen-execution.md`). Do not ask either to
 choose between options, and never let an uncited claim from them into a
 conclusion.
 
-**Claude (Argon on high-stakes reviews and as tiebreaker) — decisions.** Work whose result is a judgment:
+**Claude and Codex, with optional Carbon review — decisions.** Work whose result is a judgment:
 
 - adjudicating a design trade-off, or two safe-but-different architectures
 - deciding whether to reverse an earlier judgment
@@ -245,33 +219,25 @@ conclusion.
 - reviewing whether a change is correct in intent rather than in form
 - weighing evidence that two workers disagreed about
 
-When a Flash or Qwen result is the basis for one of these, it supplies the
+When a Hydrogen or Qwen result is the basis for one of these, it supplies the
 evidence and the call stays with the coordinator or a judgment worker.
 
-**Then pick the model and the effort, on the same axis.** Family is only half
-the routing decision; omitting `--model`/`--effort` is a choice, not a neutral
-default. Fact collection: Gemini 3.8 Flash `low`/`medium` (`high` for careful
-tracing), and Qwen Code, which takes no `--model` or `--effort` because the
-gateway owns its model. Flash scores ~20% on Terminal-Bench 4.0, so keep it
-and Qwen on narrow, checkable tasks, never open-ended agentic work. Ordinary implementation and
-single-dimension review: Sonnet 5.5 or `gpt-6.1-sol` at `medium`. Adversarial
-review or adjudication: Opus 5.5 at `high`/`xhigh` and `gpt-6.1-sol` at
-`high`/`xhigh`; tiebreak with `gemini-4-argon-high`. Fable 5.1 is a narrative
-specialist, not the reviewer.
+**Then pick model and effort.** Use Hydrogen Low for bounded facts and Medium
+for focused tracing that needs more analysis. Qwen Code takes no `--model` or
+`--effort`. Use Sonnet 5.5 or `gpt-6.1-sol` at `medium` for ordinary
+implementation or single-dimension review. Use Opus 5.5 or `gpt-6.1-sol`
+at `high`/`xhigh` for adversarial review or adjudication. Carbon High is
+an optional tiebreaker.
 
-**Codex slots run on `gpt-6.1-sol`, not Astra** (user, 2026-10-01). Raise Sol's
-effort before reaching for Astra; use `gpt-6-astra` only on request.
+**Codex slots use `gpt-6.1-sol`** (user decision, 2026-10-01). Raise Sol's
+effort before reaching for Astra. Use `gpt-6-astra` only on request.
 
-**Availability is measured, never inferred from a help string.** Usable here:
-`claude`, `antigravity` (verified end to end through `worker-start` on
-2026-10-19 with `gemini-3.8-flash-medium`), `codex`, and `qwen-code` (started through
-`worker-start` on 2026-11-20; `references/qwen-execution.md`). List Antigravity's models with `agy models`. Confirm per
-wave with `orca account list --json`: Antigravity reports separate buckets for
-Gemini models, Gemini 4 Argon, and Claude/GPT models. Read the Gemini bucket
-before a Flash fan-out, and the Argon bucket before any Argon slot. Qwen has no
-quota to read; check that its gateway answers instead
-(`references/quota-and-readiness.md`). Report an unavailable family rather
-than substituting another.
+**Confirm availability before dispatch.** Use `agy models` for exact
+Antigravity IDs and `orca account list --json` for per-wave quota.
+`agy models` on 2026-12-02 listed Hydrogen Low and Carbon High. Confirm
+each Orca launch through `launch.effective` and actual worker output.
+Check that the Qwen gateway answers as described in `references/quota-and-readiness.md`.
+Report any unavailable model or family the user requested.
 
 `references/model-and-effort.md` has the Claude and Codex per-model tiers,
 effort ladders, and misrouting traps. `references/qwen-execution.md` has
@@ -317,10 +283,10 @@ Use for a task with clearly independent parts. Give each worker exclusive
 ownership of a bounded subtask, then have the coordinator integrate the
 results.
 
-When Flash workers participate in a large task, make decomposition a dependency,
+When Hydrogen workers participate in a large task, make decomposition a dependency,
 not an informal suggestion: the coordinator or a judgment worker produces the
 task boundaries, required evidence, dependency edges, and acceptance criteria
-first. Keep each Flash prompt self-contained and small. A genuinely indivisible
+first. Keep each Hydrogen prompt self-contained and small. A genuinely indivisible
 high-context problem stays with a judgment worker or the coordinator.
 
 Examples: architecture and test audits; unrelated feature investigations;

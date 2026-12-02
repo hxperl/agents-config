@@ -2,15 +2,15 @@
 
 Loaded by `parallel-worker-orchestration` before a flexible dispatch wave. The routing decision itself lives in SKILL.md; this file holds the arithmetic, the thresholds, and the Qwen Code readiness check.
 
-> Gemini 3.8 Flash on Antigravity **is** metered: read its `Gemini Models`
-> buckets in `rateLimits.antigravity` like any other provider. The separate
-> `Gemini 4 Argon` bucket is weekly-only; one research task used 14% of it
-> (2026-10-19). Treat Argon as constrained by default.
->
-> **2026-11-20:** Qwen Code is back and shares fact collection with Flash
-> (SKILL.md, "Summoning rules"). It has no usage quota. When the Antigravity
-> `Gemini Models` bucket is exhausted, all fact work moves to Qwen rather than
-> onto Claude.
+Gemini 4 Hydrogen and Carbon use the shared Gemini quota on paid Pro.
+Google documents a five-hour window and weekly cap for paid Pro and Ultra,
+and a weekly refresh for Free and Plus. Use `/usage` in Antigravity when
+Orca lacks current window data. [Google quota policy](https://antigravity.google/docs/plans)
+
+Check quota around a representative bounded Hydrogen task before expanding
+the wave. Give permitted bulk checks to Qwen and use Hydrogen Low for targeted
+tracing or independent checks. Reserve shared quota for any additional Gemini
+judgment slot.
 
 ### Balance provider quotas before flexible dispatch
 
@@ -36,7 +36,7 @@ qwen "Reply with exactly: OK"   # expect OK and exit 0
 Measured 2026-11-20 on `qwen` 0.28.0: `OK`, exit 0, about 8 s. `-p/--prompt`
 still works but `qwen --help` marks it deprecated in favour of the positional
 prompt. A non-`OK` answer or a non-zero exit means Qwen is unavailable for the
-wave: report it and give its share of the fact work to Flash.
+wave: report it. Assign scoped facts to Hydrogen Low when project policy and quota permit.
 
 Never `cat` or print `~/.qwen/settings.json`. Its `env` holds token values in
 plaintext. When you must confirm a setting, select that one key with `jq`
@@ -74,11 +74,11 @@ Apply quota information only after task requirements:
 4. If one provider is constrained and the other is healthy, reserve the
    constrained provider for the highest-value independent review or synthesis
    role and send bulk exploration to the healthier provider.
-4b. Mechanical work is divided between Gemini 3.8 Flash and Qwen Code (all of it to Qwen when the Gemini bucket is out) regardless of how healthy the metered
-   providers look. Headroom decides how to split work that needs judgment; it
-   does not promote fact-collection back onto a metered provider.
+4b. Give permitted bulk facts to Qwen. Add Hydrogen Low for bounded
+   assignments and worthwhile independent checks. If Gemini is exhausted,
+   use permitted fact routes with capacity and verify material claims directly.
 5. Never reduce required verification, silently change model family, or claim
-   a quota value that was not returned by Orca. If all suitable providers are
+   a quota value without a current provider read. If all suitable providers are
    critical, queue the remaining wave and tell the user the reset timing.
 
 Record the quota snapshot used for the decision in coordinator notes, but keep

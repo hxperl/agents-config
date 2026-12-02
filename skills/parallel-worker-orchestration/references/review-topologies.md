@@ -43,12 +43,12 @@ implicitly.
 
 For every PR, assign one Claude worker by default to review the verified
 base-to-head diff; the coordinator's own independent review is the second view.
-Codex (`gpt-6.1-sol`) and Claude serve as judgment and review voices. Add Gemini 4 Argon High as a second reviewer on pre-prod or
-design-critical PRs, and as the tiebreaker (see the consensus round). Add
-Gemini 3.8 Flash and Qwen Code workers when the PR needs bulk evidence
-(call-site counts, citation sweeps), divided between them as SKILL.md says;
-their output is evidence, not findings, and Qwen never reviews. Each task must also
-embed the intent-aware core contract: read the entire live PR body, commits,
+Codex (`gpt-6.1-sol`) and Claude serve as judgment and review voices. Add
+Gemini 4 Carbon High for pre-prod or design-critical PRs when availability and
+shared Gemini headroom allow it.
+Use permitted Qwen workers for bulk evidence such as call-site counts. Add a
+bounded Hydrogen Low check when it contributes independent evidence. Embed
+the intent-aware core contract in each task: read the entire live PR body, commits,
 comments/reviews, linked tickets and predecessor/successor/stacked PRs; produce
 the complete intent ledger before findings; do not classify verified follow-up
 scope as a current blocker; turn unclear intent or merge order into an author
@@ -56,11 +56,12 @@ question.
 
 Reject reports that omit the intent ledger or fail to verify declared deferrals.
 In the default topology, run one tracked consensus round after every valid
-report arrives (the Claude worker's, the coordinator's own, and Argon's when
+report arrives (the Claude worker's, the coordinator's own, and Carbon's when
 added): each reviewer critiques the others' reports and fact-checks their
 cited evidence and intent ledgers. The coordinator independently adjudicates
 every material disagreement and may publish only the verified in-scope finding
-set. If the reviewers still disagree on a material point, add Gemini 4 Argon
-High as tiebreaker after checking its weekly bucket. If one reviewer family is unavailable, the coordinator completes a
-full independent review in its place; report this degraded topology.
+set. If the reviewers still disagree on a material point, add Carbon High when
+its model ID and shared Gemini headroom are available. If one reviewer family
+is unavailable, the coordinator completes a full independent review and
+reports the reduced reviewer pool.
 Preserve the per-PR pool and consensus round separately in a multi-PR request.

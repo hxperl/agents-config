@@ -5,11 +5,11 @@ Orca, how to know it has finished, and how to write a brief small enough for
 it.
 
 Qwen Code came back on 2026-11-20 after its workstation upgrade (user
-decision). It shares fact collection with Gemini 3.8 Flash (SKILL.md,
+decision). It shares fact collection with Gemini 4 Hydrogen Low (SKILL.md,
 "Summoning rules") and takes **narrow, checkable fact work only**: confirm a
 claim with grep, collect citations, count. Never give it implementation,
 demos, design, judgment, or open-ended agentic work, and never make it a
-writer. A fact from Qwen alone is never the basis of a conclusion until Flash
+writer. A fact from Qwen alone is never the basis of a conclusion until Hydrogen
 or the coordinator has confirmed it at `file:line`.
 
 Measured 2026-11-20 (user): on the same demo brief, Qwen's popup was clipped,
@@ -109,7 +109,7 @@ started with `worker-start --agent qwen-code`, after its brief was pushed with
    finish.
 2. Accept completion through that `worker_done`, then inspect its answer as
    for any worker and release the terminal by the ordinary rules in SKILL.md.
-   A Qwen fact is still not the basis of a conclusion until Flash or the
+   A Qwen fact is still not the basis of a conclusion until Hydrogen or the
    coordinator has confirmed it at `file:line`.
 
 #### Fallback: the result file
@@ -197,5 +197,5 @@ numbers asked for, the same kind of task had 0 fabricated citations.
   has; do not resend the brief.
 - Scope words must be exact. On 2026-09-17 Qwen's one miss was a reasonable
   but narrower reading of "UPDATE".
-- For a fact that will support a conclusion, give Flash the same question
+- For a fact that will support a conclusion, give Hydrogen the same question
   independently and compare (SKILL.md).
