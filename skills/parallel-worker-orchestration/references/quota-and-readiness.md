@@ -2,15 +2,18 @@
 
 Loaded by `parallel-worker-orchestration` before a flexible dispatch wave. The routing decision itself lives in SKILL.md; this file holds the arithmetic, the thresholds, and the Qwen Code readiness check.
 
-Gemini 4 Hydrogen and Carbon use the shared Gemini quota on paid Pro.
-Google documents a five-hour window and weekly cap for paid Pro and Ultra,
-and a weekly refresh for Free and Plus. Use `/usage` in Antigravity when
-Orca lacks current window data. [Google quota policy](https://antigravity.google/docs/plans)
-
-Check quota around a representative bounded Hydrogen task before expanding
-the wave. Give permitted bulk checks to Qwen and use Hydrogen Low for targeted
-tracing or independent checks. Reserve shared quota for any additional Gemini
-judgment slot.
+> **2026-11-18:** Qwen Code is active again (in-house gateway, not metered);
+> the Qwen sections below apply. Gemini 4 Hydrogen and Carbon on Antigravity
+> **are** metered and share the Gemini quota on paid Pro (five-hour window and
+> weekly cap; [Google quota policy](https://antigravity.google/docs/plans)).
+> Read it in `rateLimits.antigravity`, or `/usage` in Antigravity when Orca
+> lacks window data. On 2026-12-07 one Carbon High review exhausted it, so
+> reserve headroom before a Carbon slot.
+>
+> **2026-11-14:** OpenCode is prohibited globally. Ignore its quota buckets
+> for routing and never launch, discover, authenticate or smoke-test it.
+> If Gemini fact collection is unavailable, use an available approved fallback
+> from the model guide, or report the blocker and stop/queue.
 
 ### Balance provider quotas before flexible dispatch
 
@@ -21,32 +24,34 @@ reset credits when present. Recheck before a later wave if the run is long or a
 provider has crossed a threshold; do not poll usage while workers are already
 running.
 
-**Qwen Code needs no quota check.** It runs through the company gateway, has
-no usage quota (user, 2026-11-20), and has no entry in `result.rateLimits`. Do
-not treat that absence as `unknown` and do not apply the constrained/critical
-thresholds to it — those describe metered provider quotas.
+Qwen Code runs against a self-hosted endpoint and has no entry in
+`result.rateLimits`. Do not treat that absence as `unknown` and do not apply the
+constrained/critical thresholds to it — those thresholds describe metered
+provider quotas that do not exist here. Qwen Code is capacity-bound, not
+quota-bound: its limit is the concurrency of the serving endpoint, so treat it
+as healthy whenever a readiness check succeeds and as unavailable when the check
+fails.
 
-**Check instead that the gateway answers**, once per wave that has a Qwen slot,
-with a one-line non-interactive query from a scratch directory:
+**The readiness check is the dispatch itself.** `orca ... --agent qwen-code`
+already knows the endpoint and its credentials; the call either reaches `ready`
+or returns an error, and that result is the signal. Do not probe the endpoint
+separately before a wave — you were going to start the worker anyway, so a
+separate probe buys nothing and costs a round trip.
 
-```bash
-qwen "Reply with exactly: OK"   # expect OK and exit 0
-```
+Never open `~/.qwen/settings.json`. It holds the endpoint's API key in
+plaintext under `env`, so reading it to recover a base URL risks printing a
+secret, and the base URL is not yours to supply — orca owns it. If a dispatch
+fails, report the error orca returned; do not go looking for the endpoint.
 
-Measured 2026-11-20 on `qwen` 0.28.0: `OK`, exit 0, about 8 s. `-p/--prompt`
-still works but `qwen --help` marks it deprecated in favour of the positional
-prompt. A non-`OK` answer or a non-zero exit means Qwen is unavailable for the
-wave: report it. Assign scoped facts to Hydrogen Low when project policy and quota permit.
+A guessed URL is worse than no check. Probing `localhost:8080` because the real
+endpoint was unknown returns `000` and reads as "Qwen is down", which silently
+removes the default provider for mechanical work from the whole wave.
 
-Never `cat` or print `~/.qwen/settings.json`. Its `env` holds token values in
-plaintext. When you must confirm a setting, select that one key with `jq`
-(for example `jq '.tools.approvalMode' ~/.qwen/settings.json`) and never print
-`env` or the whole file. Do not probe the gateway URL by hand either: a
-guessed URL that returns `000` reads as "Qwen is down".
-
-Qwen's lack of quota does not change what it may do. It takes narrow,
-checkable fact work only (SKILL.md), so headroom never moves implementation,
-review or judgment onto it.
+Because Qwen Code carries no quota cost, it is the **default** for mechanical
+work, not a fallback for when a metered provider is constrained. Metered
+capacity is itself the scarce resource, so route work by its kind first and
+only then by headroom — see "Route by the kind of work" in SKILL.md. Reserve the
+metered providers for judgment and synthesis.
 
 For each available usage window, calculate:
 
@@ -74,11 +79,11 @@ Apply quota information only after task requirements:
 4. If one provider is constrained and the other is healthy, reserve the
    constrained provider for the highest-value independent review or synthesis
    role and send bulk exploration to the healthier provider.
-4b. Give permitted bulk facts to Qwen. Add Hydrogen Low for bounded
-   assignments and worthwhile independent checks. If Gemini is exhausted,
-   use permitted fact routes with capacity and verify material claims directly.
+4b. Mechanical work goes to Qwen Code first, then Gemini 4 Hydrogen Low, regardless of how healthy the metered
+   providers look. Headroom decides how to split work that needs judgment; it
+   does not promote fact-collection back onto a metered provider.
 5. Never reduce required verification, silently change model family, or claim
-   a quota value without a current provider read. If all suitable providers are
+   a quota value that was not returned by Orca. If all suitable providers are
    critical, queue the remaining wave and tell the user the reset timing.
 
 Record the quota snapshot used for the decision in coordinator notes, but keep

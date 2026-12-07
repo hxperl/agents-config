@@ -21,6 +21,23 @@ task graph, provision the required number and mix of Orca workers, supervise
 their dispatches, and return one evidence-backed result. Do not make the user
 manually create terminals, tasks, or dispatches.
 
+## Global security override (user decision, 2026-11-14)
+
+OpenCode is prohibited on every project: `opencode`, `opencode2`, OpenCode
+Go/Zen, Orca OpenCode workers, and routing any provider through OpenCode.
+Do not execute it for model discovery, authentication, smoke tests, reviews,
+fallback or quota recovery. An older project allow-list, a remaining historical
+example, or a local installation does not grant an exception. Only an explicit
+user reversal can change this rule. When approved providers are unavailable,
+report the limitation and stop or queue; never route around the ban.
+
+Never print raw repository/account inventories or credential-bearing URLs.
+Process discovery responses privately and emit only required allowlisted fields.
+Do not copy tokens, passwords, private keys, private health records or real chat
+data into logs, reports or worker briefs. Check Git HTTPS URLs for userinfo
+without printing their values; do not change unrelated credentials or revoke
+tokens without separate authority.
+
 ## Mandatory startup
 
 1. Read and follow the available `orchestration` skill before taking any Orca
@@ -31,57 +48,20 @@ manually create terminals, tasks, or dispatches.
    prompt.
 4. If Orca cannot run, report the exact error and stop. Do not silently switch
    coordination systems or guess unsupported commands.
-5. Resolve the project's agent data policy (next section) before choosing any
-   family. A family the policy excludes is unavailable for this run.
+5. Apply explicit user and project restrictions to each worker's provider and inputs.
 6. Announce the selected topology and worker assignments briefly, including
-   one line that states the data policy in force and where it came from, then
+   one line summarizing the approved providers and relevant input restrictions, then
    start. Do not ask for confirmation when the user's request already
    authorizes parallel workers.
 
 CLI flags change between Orca versions. Do not copy commands from this skill or
 memory. Derive every command from the version-matched orchestration guide.
 
-## Resolve the project's agent data policy
+## Scope worker access
 
-Which providers may receive this project's code is the user's decision, made
-once per project and recorded in the project's rules file. Never infer it.
+Use the worker families the user requested and share only the files, diffs and context each assignment needs. Follow any explicit project or user restrictions. If a requested provider conflicts with an existing restriction, resolve that conflict before sending restricted material. A missing policy header does not delay an explicitly authorized assignment. Ask only when a specific data transfer or provider permission is genuinely unclear.
 
-1. Find the repository root's `AGENTS.md`. Fall back to `CLAUDE.md` when
-   there is no `AGENTS.md`; in ma-client they are one file through a symlink.
-   Look for the section headed `## Agent data policy` or
-   `## 에이전트 데이터 정책`.
-2. **If the section exists,** apply it as written. It lists:
-   - the project type (company or personal);
-   - the provider families allowed to receive code, diffs, logs or data
-     (for example `Claude, Gemini (Antigravity), Qwen Code (gateway logs
-     prompts)` — the user's choice for company projects, 2026-11-20);
-   - whether free or data-sharing models are allowed;
-   - who decided it, and when.
-   Only the user changes it. When the user's request in this session
-   contradicts it, ask before acting and update the section with the answer.
-3. **If the section is missing,** ask the user before the first wave. Ask
-   these three questions in one prompt: project type, allowed families,
-   free models. Offer the most conservative choice first for
-   a repository whose `origin` is under an organization rather than the
-   user's own account. Then write the answers into the rules file as the
-   section above, in the file's language. When that file is shared with a
-   team (tracked in a company repository), follow the repository's own
-   rules for changing rule documents and ask before you commit, push or open
-   a PR.
-4. **If you cannot ask** (non-interactive run), apply the most conservative
-   policy for this run: Claude and Gemini (Antigravity) only, no free
-   models. Report that the policy is missing.
-5. Put the resolved policy in every worker brief. Workers must not send the
-   project's content to any other provider.
-
-Families that the policy excludes are unavailable for this run, not
-substitutable. Judgment is Claude and Codex plus the coordinator's synthesis.
-Gemini 4 Carbon High is an optional additional reviewer for high-stakes decisions.
-
-Qwen Code reaches its model through a company gateway that logs prompts
-(OTLP, `logPrompts: true`, measured 2026-11-20). When the policy allows Qwen on
-a company repository, the policy line in the topology announcement says that
-the gateway logs what Qwen is sent.
+OpenCode is prohibited globally, including Go, Zen, wrappers and fallback. Do not run it for discovery, authentication, testing or quota recovery.
 
 ## Preserve the user's authority
 
@@ -140,61 +120,119 @@ They are independent of which agent is coordinating; determine the coordinator's
 own family first, then apply them in order. Rule 1 outranks every other rule
 here, and none of them may reduce an explicit worker count.
 
-Use the [model and effort guide](references/model-and-effort.md) for current IDs.
+The worker families on this machine (user decisions 2026-10-19 → 2026-11-25):
 
-- **Claude** and **Codex** (`gpt-6.1-sol`) are the judgment and cross-review families.
-- **Qwen Code** takes most repetitive, checkable fact collection when the
-  project policy permits it. Use **Gemini 4 Hydrogen Low** (`gemini-4-hydrogen-low`)
-  for bounded Antigravity assignments and independently checking key evidence.
-  Confirm available model IDs and shared Gemini quota before adding slots.
-  When Gemini is exhausted, use permitted Qwen fact work and have the
-  coordinator verify each material claim at `file:line`.
-- **Qwen Code takes narrow, checkable fact work only**: confirm a claim with
-  grep, collect citations, count. Never give it implementation, demos,
-  design, judgment, or open-ended agentic work, and never make it a writer.
-  A fact from Qwen alone is never the basis of a conclusion until Hydrogen or
-  the coordinator has confirmed it at `file:line`. Measured 2026-11-20: on the
-  same demo brief Qwen's popup was clipped, the screen did not reproduce, and
-  it put canvas-confetti at 15 KB gzip when it measures 4.4 KB. Launch it
-  with `worker-start --agent qwen-code` and brief it with
-  `references/qwen-execution.md`, which also says how to tell it has finished.
-- **Gemini 4 Carbon High** (`gemini-4-carbon-high`) is an optional judgment
-  voice for high-stakes reviews and material disagreements when available.
-  Reserve capacity for it in the shared Gemini quota before adding fact workers.
+- **Claude** (`--agent claude`) and **Codex** (`--agent codex`) are the default
+  judgment pair. Codex came back on 2026-11-17 (`codex login status`); it is the
+  default **implementer** for large work, Claude workers review and implement the
+  independent second version. If Codex fails readiness, retry once later before
+  reporting it unavailable.
+- **Codex model = `gpt-6.2-sol`** from 2026-11-25 (verified in
+  `~/.codex/models_cache.json` and a live smoke call). Context window **500K**
+  (max 872K, ~95% effective); efforts `low | medium | high | xhigh | max | ultra`
+  (`ultra` = automatic task delegation; do not use unless asked). `gpt-6.1-sol`
+  is now "previous generation": use it only to keep an already-running
+  comparison series consistent (for example an LLM judge that scored the
+  baseline). `gpt-6.2-astra` (context 272K) only on request.
+  Non-interactive form: `codex exec --skip-git-repo-check -s read-only|workspace-write
+  -m gpt-6.2-sol -c model_reasoning_effort=high "<brief>" < /dev/null > out 2>&1`.
+- **Gemini 4 Hydrogen Low** (`--agent antigravity --model
+  gemini-4-hydrogen-low`; `-medium` for careful tracing) does bounded fact
+  collection and independent evidence checks. Gemini 3.8 Flash and Argon High
+  are no longer listed by `agy models` (checked 2026-12-07).
+- **Gemini 4 Carbon High** (`--agent antigravity --model gemini-4-carbon-high`)
+  is the third independent voice on high-stakes reviews and diagnoses, and the
+  tiebreaker when Claude and Codex, or Claude and the coordinator, disagree on
+  a point that matters. It draws on the shared Gemini quota with Hydrogen;
+  on 2026-12-07 one Carbon review exhausted it before `worker_done`, so check
+  headroom before each Carbon slot.
+- **Qwen Code is active** (restored 2026-11-18; model `qwen-optimal` = Qwen4-35B-A3B since 2026-12-05, `qwen3.8-27b` retired). Its review role depends on the
+  grade of the change (see "Size the review to the change" below): the second
+  reviewer on Simple changes, a rule checker on Normal and High-stakes ones
+  (user, 2026-11-19 / 2026-11-23, revised 2026-12-07). Run it as `qwen --yolo -p "<brief> 결과를 <report>.md 에 써라(그 파일 외 쓰기 금지)"`
+  in a detached review worktree; no heavy test suites. It is also first choice
+  for small side tasks. If a 90-second smoke (`qwen -p "reply with just: ok"`)
+  fails, substitute a fresh Codex session and switch back when Qwen recovers.
+  See `references/qwen-execution.md` and `qwen-verifier-loop.md`.
 - Antigravity also serves Claude 5.5 models and `gpt-oss-120b`. Never pick
   them: the Claude models duplicate our Claude family, and `gpt-oss-120b` is
-  not GPT-6.1 Sol.
+  not GPT-6.2 Sol and does not replace Codex.
+- **OpenCode is prohibited** (user, 2026-11-14). It is not a judgment,
+  fact-collection, Carbon or unavailable-provider fallback. Do not run its CLI.
+- **Free and data-sharing models** (every `*-free` id, `big-pickle`,
+  any `*-contributor*` model) retain or train on
+  prompts. Use them only where the project's data policy allows them.
+  The user's default (2026-11-06) is banned on company projects and allowed
+  on personal ones.
 
 1. **An explicit request wins outright.** A named family or count is preserved
    exactly. If a requested family is unavailable, say so and stop; never
    substitute a different one.
 2. **Never spawn the coordinator's own family for diversity alone.** Diversity
    means a family the coordinator is not. Add a same-family worker only when
-   the user asks for it or same-family replication is itself the point.
-3. **The default flexible pool has a judgment worker (Claude or Codex) and
-   fact workers for independent assignments.** The coordinator is outside
-   this count. Use Qwen for permitted bulk discovery and Hydrogen Low for
-   bounded work or independent checks that add distinct evidence.
-4. **Size the Hydrogen wave by observed quota use.** Check shared Gemini
-   headroom around a representative task before scaling concurrency.
+   the user asks for it or same-family replication is itself the point. When
+   the coordinator is Claude, the judgment slot is Codex. If Codex is
+   unavailable, use Claude plus Qwen plus the coordinator's independent
+   synthesis and disclose the reduced topology; never substitute OpenCode.
+3. **The default flexible pool is one Claude worker plus one Codex worker for
+   judgment, plus Qwen and Gemini 4 Hydrogen Low workers for any separable
+   fact collection.** Reviews are sized by grade (below). The coordinator is
+   outside this count. Never invent duplicate work merely to fill a slot.
+4. **Bulk goes to Qwen, bounded checks to Hydrogen.** Qwen has no usage quota,
+   so high-volume grep, citation and count work goes there first. Hydrogen Low
+   is metered against the shared Gemini quota: check it per wave, and keep
+   headroom for any Carbon slot.
 5. **Decompose before fact fan-out.** Give each fact worker one concrete
-   question, one repository or subsystem, and a bounded set of evidence.
-   Confirm material claims directly and resolve discrepancies at `file:line`.
-6. **Reserve judgment workers for decisions**, independent review, or synthesis.
-7. **Escalate material disagreement.** Add Carbon High if the project policy,
-   model catalog, and remaining Gemini quota allow it. Otherwise, re-run the
-   weaker side once at higher effort and put any remaining split to the user.
+   question, one repository or subsystem, a bounded file set, and only the
+   verified evidence it needs. The coordinator or a judgment worker sets the
+   boundaries and acceptance criteria first and confirms material claims at
+   `file:line` before they are integrated.
+6. **Reserve the judgment families for judgment.** Claude, Codex and Carbon
+   slots go to the highest-value role in the wave — independent review,
+   adjudication, or the synthesis input the coordinator leans on hardest. Do
+   not spend one on work rule 4 covers.
+7. **Escalate rather than widen on a tie.** When the two judgment voices disagree and
+   the answer matters, add one Gemini 4 Carbon High worker as the independent
+   tiebreaker. Check Gemini headroom first; if it is low, re-run the weaker
+   side once at a higher effort and put the remaining split to the user. More
+   fact workers do not settle a disagreement about judgment.
 8. **Degrade explicitly, never silently.** If a family fails readiness or its
    bucket is critical, report it, then fall back to another family for that
    slot and say so. Never quietly swap a family or drop a slot.
+
+### Size the review to the change (user, 2026-12-07)
+
+The coordinator grades every review or diagnosis before dispatch and states the
+grade in the topology announcement. When unsure, use the higher grade.
+
+| Grade | Typical change | Independent reviewers | Qwen's part |
+|---|---|---|---|
+| Simple | copy, l10n, config values, renames, small UI; the behaviour change is readable directly from the diff | Claude + Qwen | counts as the second reviewer; the coordinator confirms each finding at `file:line` before use |
+| Normal | feature work that changes logic | Claude + Codex | rule check only (below) |
+| High-stakes | security, crypto, auth, concurrency or state lifetime, remittance or payment, data deletion | Claude + Codex + Gemini 4 Carbon High | rule check only (below) |
+
+**Rule check.** The coordinator lists the rules the change must keep (design
+decisions, repository rules, invariants). Qwen returns one row per rule:
+kept or broken, with the verbatim code line as evidence. It is a cheap
+pre-filter, not an independent review, and a row is used only after the
+coordinator confirms it.
+
+Why (2026-12-07, `qwen-optimal` = Qwen4-35B-A3B, read-only, no tests): on four
+seeded defects Qwen found 3 with correct severity and no false positives,
+missing the one that needed a Future-lifetime trace; on a real crypto PR where
+Gemini Carbon High and the coordinator confirmed 7 findings, Qwen found 0 and
+made 2 wrong factual claims, while its five-rule compliance table was fully
+correct. The Simple grade rests on the seeded result, not on a measured run of
+simple PRs; revisit it after a few. Re-run both evaluations when the gateway's
+model changes. Gemini 4 Neon is listed by `agy models` but unmeasured here.
 
 ### Route by the kind of work
 
 Decide what kind of answer the task needs before choosing a provider. The
 distinction is whether the output is a **fact** or a **decision**.
 
-**Gemini 4 Hydrogen Low and Qwen Code — facts, by default.** Work whose result can
-be checked by looking, divided between the two as the family list above says:
+**Qwen Code and Gemini 4 Hydrogen Low — facts, by default.** Work whose result
+can be checked by looking:
 
 - enumerating or counting call sites, and reconciling two workers' differing counts
 - grepping a specific claim to confirm or refute it
@@ -206,12 +244,10 @@ be checked by looking, divided between the two as the family list above says:
 - inventorying what exists: routes, indexes, fixtures, feature flags
 
 Ask for citations and an explicit "not found" when it cannot find something.
-Ask Qwen for the path and verbatim text, not line numbers, and derive the line
-numbers with `grep -n` (`references/qwen-execution.md`). Do not ask either to
-choose between options, and never let an uncited claim from them into a
-conclusion.
+Do not ask it to choose between options, and never let an uncited claim from it
+into a conclusion.
 
-**Claude and Codex, with optional Carbon review — decisions.** Work whose result is a judgment:
+**Claude and Codex (Carbon High on high-stakes work and as tiebreaker) — decisions.** Work whose result is a judgment:
 
 - adjudicating a design trade-off, or two safe-but-different architectures
 - deciding whether to reverse an earlier judgment
@@ -219,29 +255,34 @@ conclusion.
 - reviewing whether a change is correct in intent rather than in form
 - weighing evidence that two workers disagreed about
 
-When a Hydrogen or Qwen result is the basis for one of these, it supplies the
+When a Qwen or Hydrogen result is the basis for one of these, it supplies the
 evidence and the call stays with the coordinator or a judgment worker.
 
-**Then pick model and effort.** Use Hydrogen Low for bounded facts and Medium
-for focused tracing that needs more analysis. Qwen Code takes no `--model` or
-`--effort`. Use Sonnet 5.5 or `gpt-6.1-sol` at `medium` for ordinary
-implementation or single-dimension review. Use Opus 5.5 or `gpt-6.1-sol`
-at `high`/`xhigh` for adversarial review or adjudication. Carbon High is
-an optional tiebreaker.
+**Then pick the model and the effort, on the same axis.** Family is only half
+the routing decision; omitting `--model`/`--effort` is a choice, not a neutral
+default. Fact collection: Qwen Code (no `--model`/`--effort`; the gateway owns
+its model) and Gemini 4 Hydrogen `low` (`medium` for careful tracing). Keep
+both on narrow, checkable tasks, never open-ended agentic work. Ordinary implementation and
+single-dimension review: Sonnet 5.5 or `gpt-6.2-sol` at `medium`. Adversarial
+review or adjudication: Opus 5.5 at `high`/`xhigh` and `gpt-6.2-sol` at
+`high`/`xhigh`; add `gemini-4-carbon-high` on high-stakes work and as tiebreaker. Fable 5.1 is a narrative
+specialist, not the reviewer.
 
-**Codex slots use `gpt-6.1-sol`** (user decision, 2026-10-01). Raise Sol's
-effort before reaching for Astra. Use `gpt-6-astra` only on request.
+**Codex slots run on `gpt-6.2-sol`, not Astra** (Sol over Astra: user,
+2026-10-01; 6.2 over 6.1: user, 2026-11-25). Raise Sol's effort before reaching
+for Astra; use `gpt-6.2-astra` only on request. Never switch the model of an
+LLM judge in the middle of a comparison: re-score the baseline with the new
+judge first.
 
-**Confirm availability before dispatch.** Use `agy models` for exact
-Antigravity IDs and `orca account list --json` for per-wave quota.
-`agy models` on 2026-12-02 listed Hydrogen Low and Carbon High. Confirm
-each Orca launch through `launch.effective` and actual worker output.
-Check that the Qwen gateway answers as described in `references/quota-and-readiness.md`.
-Report any unavailable model or family the user requested.
+**Availability is measured, never inferred from a help string.** Check
+`orca account list --json` without exposing account identifiers or credentials.
+Only approved, non-prohibited families are candidates. Read Antigravity's
+shared Gemini bucket before Hydrogen or Carbon slots. List approved Gemini models with `agy models` when necessary.
+Do not run OpenCode discovery or use `rateLimits.opencodeGo` as routing input.
+Report an unavailable approved family rather than silently substituting one.
 
 `references/model-and-effort.md` has the Claude and Codex per-model tiers,
-effort ladders, and misrouting traps. `references/qwen-execution.md` has
-Qwen's launch path, brief rules, and completion check.
+effort ladders, and misrouting traps, including the Qwen rows.
 
 **State output constraints explicitly.** For bounded templates, fixed section
 order, or hard length limits, spell out every constraint in the brief and
@@ -283,10 +324,10 @@ Use for a task with clearly independent parts. Give each worker exclusive
 ownership of a bounded subtask, then have the coordinator integrate the
 results.
 
-When Hydrogen workers participate in a large task, make decomposition a dependency,
+When fact workers participate in a large task, make decomposition a dependency,
 not an informal suggestion: the coordinator or a judgment worker produces the
 task boundaries, required evidence, dependency edges, and acceptance criteria
-first. Keep each Hydrogen prompt self-contained and small. A genuinely indivisible
+first. Keep each fact-worker prompt self-contained and small. A genuinely indivisible
 high-context problem stays with a judgment worker or the coordinator.
 
 Examples: architecture and test audits; unrelated feature investigations;
@@ -312,6 +353,41 @@ Do not let multiple workers concurrently edit the same files in one worktree.
 For genuinely independent implementations, use isolated Orca worktrees and
 explicit file or module ownership, then let the master select and integrate the
 result. Never auto-merge competing implementations.
+
+### Independent implementations for important fixes (user, 2026-11-25)
+
+For any fix that matters (a user-facing regression, safety, an urgent client
+complaint), give the **same brief** to a Codex implementer and a Claude
+implementer on separate branches/worktrees off the same base. Neither sees the
+other's result. Compare them with the same tests or evaluation harness, then pick
+one or merge the better parts. Urgency is not a reason to skip this. Diagnosis of
+an important problem is likewise done independently (Claude, Codex, and Carbon
+when the stakes justify it) before the coordinator synthesizes.
+
+### Conflicting reviews
+
+When two reviewers disagree, do not average. On safety, security, data loss or
+crisis-handling findings, follow the stricter reviewer until the finding is
+fixed or disproved with evidence; send the fix back to the same stricter
+reviewer for re-review. If a fix keeps failing the same review, simplify the
+design (remove the risky part) rather than patching it again.
+
+### Cost guard for bulk model runs (user incident, 2026-11-25)
+
+Evaluation harnesses, replays and multi-turn simulations can burn a client's API
+credits in an hour. Before any run that makes more than a handful of paid model
+calls:
+
+1. Estimate the cost from real per-call usage (cache reads, cache writes, output)
+   and the planned call count, and tell the user the number.
+2. Never run bulk tests on a client- or environment-owned API key (for example a
+   dev deployment's secret). Use a local stack whose model calls go through the
+   user's own subscription CLI, or a key the user explicitly assigns to testing.
+3. Throttle (2 concurrent by default) and stop immediately on a credit, quota or
+   usage-limit error; report it and never route around it with another key or
+   provider.
+4. Remember that "running locally" does not mean free: a local server still
+   calls the provider API unless its client is pointed at the CLI.
 
 ## Build worker tasks
 
@@ -340,15 +416,29 @@ the other worker's findings before the cross-review phase.
 
 ## Dispatch and supervise
 
+### Input submission is a hard gate
+
+Apply this gate after every task dispatch and after every later instruction,
+pause, resume, correction, or recovery message sent to an interactive worker.
+
+1. Read the worker's rendered terminal screen immediately after sending.
+2. If the instruction remains in the TUI's `draft`/input editor, submit it once
+   with Enter and read the screen again.
+3. Do not treat `input_accepted`, a successful send, bytes written, `ready`, or
+   the instruction being visible as proof that the worker received it.
+4. The gate passes only when the draft is empty and the terminal shows
+   task-specific reasoning, tool activity, or an explicit acknowledgement of
+   that exact instruction.
+5. Do not start a dependent phase or report the worker as paused, resumed, or
+   working until this gate passes. Recheck every active worker before each
+   coordinator status report so an older unsubmitted draft cannot be missed.
+
 1. Create or select the exact number of dedicated fresh worker terminals for
    the requested or derived agent pool. **The launch path depends on the
    Orca version** (`orca --version`; `references/model-and-effort.md` §1.1):
-   on `1.4.218`+ use `worker-start` for claude, codex, antigravity and
-   qwen-code (antigravity measured 2026-10-19, qwen-code 2026-11-20 on
-   1.4.262). Only below `1.4.217` does codex need the low-level
-   `terminal create` + `dispatch --inject` path. The Qwen agent id is
-   `qwen-code`, not `qwen`; after its `worker-start`, submit the brief once
-   with `terminal send --enter` (`references/qwen-execution.md`). After a Codex
+   on `1.4.218`+ use `worker-start` for approved claude, codex and antigravity
+   workers. OpenCode remains prohibited. Only below `1.4.217` does codex need
+   the low-level `terminal create` + `dispatch --inject` path. After a Codex
    `worker-start`, read the screen for its update menu (enaible/AGENTS.md).
 2. Wait until each terminal is ready before injection — by reading its screen
    for the composer, not with `terminal wait --for tui-idle`, which times out
@@ -366,10 +456,7 @@ the other worker's findings before the cross-review phase.
    also emits on inactivity and on provider-error text.
 6. Treat a wait timeout as "no new message", not as worker failure.
 7. Accept completion only through a valid `worker_done` from the worker that
-   owns the active dispatch. Qwen Code sends `worker_done` itself when its
-   brief spells out the exact command with the task and dispatch ids
-   (2026-11-20); on the low-level fallback path its completion is the result
-   file named in its brief (`references/qwen-execution.md`).
+   owns the active dispatch.
 8. Handle questions and escalations promptly. Create a decision gate only when
    a user choice would materially change scope, risk, or outcome.
 9. Dispatch dependent review or integration tasks only after their prerequisites
@@ -431,7 +518,6 @@ rules sound familiar — each holds requirements this file only names.
 |---|---|
 | choose agent families for a wave, or check whether a provider has room | `references/quota-and-readiness.md` |
 | launch any worker (which path works per agent), pick its model or effort, or check which agents exist here | `references/model-and-effort.md` |
-| launch a Qwen Code worker, write its brief, or decide it has finished | `references/qwen-execution.md` |
 | dispatch, and for as long as any worker is live | `references/supervision.md` |
 | set up cross-review, or review a pull request | `references/review-topologies.md` |
 

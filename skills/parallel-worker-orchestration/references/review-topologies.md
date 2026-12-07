@@ -41,27 +41,30 @@ and include that path as a mandatory prerequisite in every Claude, Codex, or
 other worker task; never assume a fresh worker will discover the skill
 implicitly.
 
-For every PR, assign one Claude worker by default to review the verified
-base-to-head diff; the coordinator's own independent review is the second view.
-Codex (`gpt-6.1-sol`) and Claude serve as judgment and review voices. Add
-Gemini 4 Carbon High for pre-prod or design-critical PRs when availability and
-shared Gemini headroom allow it.
-Use permitted Qwen workers for bulk evidence such as call-site counts. Add a
-bounded Hydrogen Low check when it contributes independent evidence. Embed
-the intent-aware core contract in each task: read the entire live PR body, commits,
+Grade every PR first (SKILL.md, "Size the review to the change") and state the
+grade. Simple: one Claude worker and one Qwen reviewer independently review the
+verified base-to-head diff. Normal: Claude and Codex (`gpt-6.2-sol`), with Qwen
+as rule checker. High-stakes: Claude, Codex and Gemini 4 Carbon High, with Qwen
+as rule checker; follow the stricter verdict on safety, security and data
+findings (SKILL.md, Conflicting reviews). Add a Qwen or Hydrogen Low worker when
+the PR needs bulk evidence (call-site counts, citation sweeps); its output is
+evidence, not findings. If Codex is unavailable, use Claude plus the
+coordinator's independent review (plus Carbon High on High-stakes PRs when
+quota permits) and report the reduced topology; Qwen does not fill a Normal or
+High-stakes reviewer slot. OpenCode is globally
+prohibited, not an alternate reviewer. Each task must also
+embed the intent-aware core contract: read the entire live PR body, commits,
 comments/reviews, linked tickets and predecessor/successor/stacked PRs; produce
 the complete intent ledger before findings; do not classify verified follow-up
 scope as a current blocker; turn unclear intent or merge order into an author
 question.
 
 Reject reports that omit the intent ledger or fail to verify declared deferrals.
-In the default topology, run one tracked consensus round after every valid
-report arrives (the Claude worker's, the coordinator's own, and Carbon's when
-added): each reviewer critiques the others' reports and fact-checks their
-cited evidence and intent ledgers. The coordinator independently adjudicates
+In the default topology, run one tracked consensus round after both valid
+reports arrive: each reviewer critiques the other's report and fact-checks its
+cited evidence and intent ledger. The coordinator independently adjudicates
 every material disagreement and may publish only the verified in-scope finding
-set. If the reviewers still disagree on a material point, add Carbon High when
-its model ID and shared Gemini headroom are available. If one reviewer family
-is unavailable, the coordinator completes a full independent review and
-reports the reduced reviewer pool.
+set. If the reviewers still disagree on a material point, add Gemini 4 Carbon
+High as tiebreaker after checking shared Gemini headroom. If one reviewer family is unavailable, the coordinator completes a
+full independent review in its place; report this degraded topology.
 Preserve the per-PR pool and consensus round separately in a multi-PR request.

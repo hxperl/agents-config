@@ -1,8 +1,7 @@
 # Choosing the model and the reasoning effort for a worker
 
 Loaded when a wave launches a fresh worker. SKILL.md routes by **family**
-(Claude, Gemini on Antigravity, Qwen Code, and Codex); this
-file is the tier below it — which
+(Claude, Gemini on Antigravity, Codex); this file is the tier below it — which
 model inside the family, and how hard it should think.
 
 Everything here is either measured on this machine or cited. Re-verify §1
@@ -11,17 +10,25 @@ that has drifted is worse than none.
 
 ---
 
+## Security override (user, 2026-11-14)
+
+OpenCode, OpenCode Go/Zen, `opencode` and `opencode2` are prohibited in all
+projects, including discovery, login, smoke tests and routing approved models
+through that harness. No project allow-list or provider quota grants an
+exception. Do not substitute it when an approved provider is unavailable.
+
 ## 1. Which agents actually exist here
 
-Families decided by the user on 2026-10-19 and 2026-11-20:
+Families decided by the user on 2026-10-19:
 
 | Agent id | Role | State on this machine |
 |---|---|---|
-| `claude` | judgment | 1 account, active; `worker-start` works (Orca `1.4.216`+) |
-| `antigravity` | Hydrogen Low for bounded facts and Carbon High for optional independent judgment | `agy` 1.5.21 listed both IDs on 2026-12-02. Confirm dispatch via the Orca receipt and worker output. |
-| `codex` | judgment, cross-review | `gpt-6.1-sol`; active |
-| `qwen-code` | narrow, checkable facts only, shared with Hydrogen; no quota | `qwen` 0.28.0, model `qwen-optimal` through the company gateway, `tools.approvalMode: yolo` (measured 2026-11-20). `worker-start --agent qwen-code --spec-file … --worktree current` started it (2026-11-20, Orca 1.4.262; launch command `qwen --approval-mode yolo`). The id is `qwen-code`: `--agent qwen` returns `agent_unconfigured`. Brief rules and completion check: `qwen-execution.md` |
-| `gemini`, `kimi`, `minimax`, `grok` (direct CLIs) | — | present in `rateLimits`, `unavailable` |
+| `claude` | judgment (default pair) | 1 account, active; `worker-start` works (Orca `1.4.216`+) |
+| `antigravity` | facts via Gemini 4 Hydrogen Low; high-stakes third voice and tiebreaker via Gemini 4 Carbon High | Google AI Pro, annual plan. `agy models` on 2026-12-07 lists Hydrogen, Carbon and Neon (Low–XHigh); Flash and Argon High are gone. Carbon High ran through `worker-start` on 2026-12-07 |
+| `codex` | judgment (default pair), default implementer | Active again since 2026-11-17 (`codex login status`). Model `gpt-6.2-sol` from 2026-11-25 |
+| `qwen` (Qwen Code CLI) | facts; second reviewer on Simple changes, rule checker otherwise (SKILL.md grades); small side tasks | Active since 2026-11-18, in-house gateway. Run `qwen --yolo -p` in a detached worktree (see qwen-execution.md) |
+| OpenCode (all forms) | prohibited | User ban, 2026-11-14. No execution, discovery, authentication or fallback. |
+| `gemini`, `kimi`, `minimax`, `grok` (direct CLIs) | — | present in `rateLimits`, `unavailable` — do not route them through OpenCode |
 | `cursor` | — | not in `rateLimits` at all |
 
 Help strings and Orca group addresses (`@cursor`, `@gemini`, …) are names, not
@@ -31,13 +38,8 @@ substituting another.
 
 ### 1.1 Launch paths
 
-On Orca `1.4.218`+ use `worker-start` for claude, codex, antigravity and
-qwen-code.
+On Orca `1.4.218`+ use `worker-start` only for approved claude, codex and antigravity workers.
 
-- **Qwen Code:** `--agent qwen-code`, with no `--model` or `--effort`. The
-  brief was not submitted on its own on 2026-11-20: once the Qwen prompt is
-  up, submit it once with `orca terminal send --enter`. When `worker-start`
-  fails, use the low-level fallback in `qwen-execution.md`.
 - **Codex:** after `worker-start`, read the screen. If the "Update available"
   menu is up, pick Skip (Down, Enter) and send the brief with
   `orca terminal send --enter` (enaible/AGENTS.md). `worker-start` can return
@@ -63,8 +65,7 @@ qwen-code.
 - Codex coerces an unsupported effort to the nearest supported one rather than
   failing, so read the receipt.
 
-**No prices in this file, on purpose.** Claude, Antigravity and Codex are
-subscriptions, and Qwen has no usage quota. Capability
+**No prices in this file, on purpose.** All three are subscriptions. Capability
 tier and the per-wave bucket headroom (`quota-and-readiness.md`) decide a route,
 never a per-token figure.
 
@@ -95,7 +96,23 @@ pinned thinking level and confirm `launch.effective` after launch.
 | `gemini-4-hydrogen-medium` | Focused call-chain or data-flow tracing that needs more analysis |
 | `gemini-4-carbon-high` | Optional independent review for a high-stakes question, subject to availability and shared quota |
 
-For Claude and Codex slots, use the distinct worker families in SKILL.md.
+Gemini 4 Neon (Low–XHigh) is also listed (2026-12-07) but unmeasured here; do not route to it until it is.
+
+Antigravity also serves `claude-opus-5-5-*`, `claude-sonnet-5-5-*` and
+`gpt-oss-120b-medium`. **Do not pick them.**
+- The Claude models duplicate our Claude family.
+- `gpt-oss-120b` is an open-weight model. It is **not** GPT-6.2 Sol, so it does
+  not replace Codex.
+
+---
+
+## 3b. OpenCode is disabled
+
+The user prohibited OpenCode on 2026-11-14. Its earlier model-selection,
+quota-balancing and fallback recipes are removed. Do not invoke its CLI,
+authenticate it, discover its models or launch it through Orca.
+Use only an available provider permitted by both the project policy and global
+rules. If no suitable provider remains, report the blocker and stop or queue.
 
 ---
 
@@ -126,14 +143,18 @@ says nothing about what a wave cost.
 
 Authoritative model list: `~/.codex/models_cache.json`.
 
-- `gpt-6.1-sol` — **the Codex model.** Use it for every Codex slot. The user
-  decided on 2026-10-01 that it spends far fewer tokens than Astra for the
-  result.
-- `gpt-6-astra` — only when the user asks.
+- `gpt-6.2-sol` — **the Codex model** from 2026-11-25 (user). Context window
+  500K (max 872K, ~95% effective). Use it for every new Codex slot. Sol over
+  Astra because it spends far fewer tokens for the result (user, 2026-10-01).
+- `gpt-6.1-sol` — previous generation (same 500K window). Use it only to keep an
+  already-running comparison consistent, such as an LLM judge whose baseline
+  scores came from 6.1; re-score the baseline before switching the judge.
+- `gpt-6.2-astra` (context 272K) — only when the user asks.
 - `gpt-6-luna` — fallback fact slot when neither Hydrogen nor Haiku is usable.
 - `gpt-6-sol` and the GPT-5.x line — superseded; do not pick.
 
 Effort ladder: `low | medium | high | xhigh | max | ultra`. Luna stops at `max`.
+`ultra` adds automatic task delegation; do not use it unless asked.
 In the tiebreaker role, run Sol at `xhigh`. Re-run once at `max` before calling
 a disagreement settled.
 
@@ -146,39 +167,36 @@ Task size is a poor guide.
 
 | Kind of work | Default | Fallback |
 |---|---|---|
-| Enumerate, count, transcribe, grep a claim, collect citations | Qwen Code for permitted bulk work; `gemini-4-hydrogen-low` for bounded assignments or independent checks | Qwen Code alone when the Gemini bucket is out, then Haiku 4.5 `low` |
+| Enumerate, count, transcribe, grep a claim, collect `file:line` citations | Qwen Code, or `gemini-4-hydrogen-low` | Haiku 4.5 `low`, only if permitted and available |
 | Careful fact tracing (call chains, data flow) | `gemini-4-hydrogen-medium` | `claude-sonnet-5-5` `medium` |
-| Implement against a stated contract; write tests | `claude-sonnet-5-5` / `gpt-6.1-sol` `medium` | — |
-| Single-dimension review (one checklist over one diff) | `claude-sonnet-5-5` / `gpt-6.1-sol` `medium` | — |
-| Adversarial review; hunt the defect nobody has named | `claude-opus-5-5` `high` | add `gemini-4-carbon-high` on high-stakes reviews |
-| Adjudicate a disagreement; failure semantics, concurrency | `claude-opus-5-5` `xhigh` | tiebreaker `gemini-4-carbon-high` |
+| Implement against a stated contract; write tests | `claude-sonnet-5-5` / `gpt-6.2-sol` `medium` | — |
+| Single-dimension review (one checklist over one diff) | `claude-sonnet-5-5` / `gpt-6.2-sol` `medium`; Qwen for the rule check | — |
+| Adversarial review; hunt the defect nobody has named | `claude-opus-5-5` `high` **and** `gpt-6.2-sol` `high`, plus `gemini-4-carbon-high` on High-stakes; Qwen rule check | Codex unavailable: Claude + coordinator's synthesis (+ Carbon on High-stakes) |
+| Adjudicate a disagreement; failure semantics, concurrency | `claude-opus-5-5` / `gpt-6.2-sol` `xhigh` | tiebreaker `gemini-4-carbon-high` when Gemini headroom allows |
 | Long-form prose a person will read | `claude-fable-5-1` `high` | — |
 
-The judgment pair is Opus 5.5 and `gpt-6.1-sol`. Add Carbon High for a
-high-stakes review or a material disagreement when the model and shared Gemini
-quota are available. Otherwise, re-run the weaker review once at higher effort
-and put any remaining disagreement to the user.
+The judgment pair is Opus 5.5 and `gpt-6.2-sol`. If Codex is unavailable,
+use Claude plus the coordinator's independent synthesis; disclose the
+reduced topology. Add `gemini-4-carbon-high` for High-stakes reviews and material
+unresolved disagreements, after checking Gemini headroom. Never use OpenCode.
 
 ---
 
 ## 7. Misrouting traps
 
 - **"Most capable" is not one ordering.** Fable 5.1 is a narrative specialist.
-  Opus 5.5 and Carbon High are the reviewers.
+  Opus 5.5, `gpt-6.2-sol` and Carbon High are the reviewers.
 - **Do not raise effort to compensate for a vague brief.** Tighten scope,
   evidence requirements and acceptance criteria first.
-- **Keep the required judgment depth.** Give approved bulk discovery to Qwen
-  and limit Hydrogen to bounded, verifiable assignments.
-- **Measure Hydrogen headroom before increasing concurrency.** Check quota
-  around a representative task and confirm material claims directly.
-- **Qwen has no quota, but its output quality is poor** (user, 2026-11-20). Narrow, checkable
-  fact work only — never implementation, demos, design or judgment
-  (`qwen-execution.md`). A Qwen-only fact is not evidence for a conclusion
-  until Hydrogen or the coordinator confirms it at `file:line`.
+- **Do not lower effort on the wave's most important slot.** Save capacity by
+  sending mechanical work to Qwen or Hydrogen, not by asking the adjudicator to think less.
+- **Hydrogen is not free.** It is metered on the shared Gemini quota. Shape
+  briefs to finish in few turns, and never let an uncited fact-worker claim
+  into a conclusion.
 - **Do not pick Claude or GPT models inside Antigravity** (§3).
-- **The project's data policy outranks quota.** Never route to an excluded family or a free model because it has headroom, and Qwen's lack of quota does not override a policy that excludes it.
-- **Carbon shares Gemini quota with Hydrogen.** Reserve it for a material
-  judgment assignment and check headroom for both uses.
+- **The project's data policy outranks quota.** Never route to an excluded family or a free model because it has headroom.
+- **Carbon competes with Hydrogen for one quota.** Never use it for fact work
+  or ordinary review. Check headroom before each slot.
 - **A smaller model at high effort is not a bigger model.**
 - **Reusing a terminal silently reuses its model.** Start a fresh worker when a
   follow-up needs a different tier.
