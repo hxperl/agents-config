@@ -16,10 +16,13 @@ Measured 2026-11-20 (user): on the same demo brief, Qwen's popup was clipped,
 the screen did not reproduce, and it put canvas-confetti at 15 KB gzip when it
 measures 4.4 KB.
 
-### What is installed (measured 2026-11-20)
+### Current Qwen configuration
 
-- `qwen` 0.28.0 (`qwen --version`), model `qwen3.8-27b` through the company
-  gateway, `tools.approvalMode: "yolo"`.
+- The company gateway uses `qwen-optimal` at
+  `https://agentapp.enaible.biz/llm/v1`. The gateway can change the underlying
+  model behind this alias. On 2026-12-07 Qwen Code 0.29.5 used the alias as
+  its default and returned a successful response from Qwen4-35B-A3B.
+  The 2026-11-20 Orca launch measurements below describe the earlier setup.
 - No usage quota (user, 2026-11-20) and no entry in `orca account list`
   `rateLimits`. The readiness check is a one-line query
   (`quota-and-readiness.md`).
@@ -144,11 +147,10 @@ the prompt, then send one short instruction describing the remaining work.
 
 ### Thinking stays off
 
-The `qwen3.8-27b` checkpoint reads its thinking controls **inside**
-`chat_template_kwargs`; a top-level key is ignored by its chat template. Its
-default is `xhigh`. On 2026-11-20 `~/.qwen/settings.json` has
-`generationConfig.extra_body.chat_template_kwargs.enable_thinking: false`.
-Keep it that way.
+Keep `generationConfig.extra_body.chat_template_kwargs.enable_thinking: false`
+for narrow Qwen fact work. The checkpoint measurements below are historical.
+When the gateway switches models, check the live response before assuming the
+same reasoning behavior.
 
 Measured 2026-09-16, one prompt with a known-correct answer, three runs per
 arm:

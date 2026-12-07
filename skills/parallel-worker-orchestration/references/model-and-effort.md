@@ -20,7 +20,7 @@ Families decided by the user on 2026-10-19 and 2026-11-20:
 | `claude` | judgment | 1 account, active; `worker-start` works (Orca `1.4.216`+) |
 | `antigravity` | Hydrogen Low for bounded facts and Carbon High for optional independent judgment | `agy` 1.5.21 listed both IDs on 2026-12-02. Confirm dispatch via the Orca receipt and worker output. |
 | `codex` | judgment, cross-review | `gpt-6.1-sol`; active |
-| `qwen-code` | narrow, checkable facts only, shared with Hydrogen; no quota | `qwen` 0.28.0, model `qwen3.8-27b` through the company gateway, `tools.approvalMode: yolo` (measured 2026-11-20). `worker-start --agent qwen-code --spec-file … --worktree current` started it (2026-11-20, Orca 1.4.262; launch command `qwen --approval-mode yolo`). The id is `qwen-code`: `--agent qwen` returns `agent_unconfigured`. Brief rules and completion check: `qwen-execution.md` |
+| `qwen-code` | narrow, checkable facts only, shared with Hydrogen; no quota | `qwen` 0.28.0, model `qwen-optimal` through the company gateway, `tools.approvalMode: yolo` (measured 2026-11-20). `worker-start --agent qwen-code --spec-file … --worktree current` started it (2026-11-20, Orca 1.4.262; launch command `qwen --approval-mode yolo`). The id is `qwen-code`: `--agent qwen` returns `agent_unconfigured`. Brief rules and completion check: `qwen-execution.md` |
 | `gemini`, `kimi`, `minimax`, `grok` (direct CLIs) | — | present in `rateLimits`, `unavailable` |
 | `cursor` | — | not in `rateLimits` at all |
 
