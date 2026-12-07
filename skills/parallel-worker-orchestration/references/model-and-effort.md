@@ -10,6 +10,13 @@ that has drifted is worse than none.
 
 ---
 
+## Security override (user, 2026-11-14)
+
+OpenCode, OpenCode Go/Zen, `opencode` and `opencode2` are prohibited in all
+projects, including discovery, login, smoke tests and routing approved models
+through that harness. No project allow-list or provider quota grants an
+exception. Do not substitute it when an approved provider is unavailable.
+
 ## 1. Which agents actually exist here
 
 Families decided by the user on 2026-10-19:
@@ -18,10 +25,10 @@ Families decided by the user on 2026-10-19:
 |---|---|---|
 | `claude` | judgment (default pair) | 1 account, active; `worker-start` works (Orca `1.4.216`+) |
 | `antigravity` | facts via Gemini 3.8 Flash; scarce tiebreaker via Gemini 4 Argon High | Google AI Pro, annual plan. `agy` 1.4.2 at `~/.local/bin/agy`. `worker-start --agent antigravity --model gemini-3.8-flash-medium` reached `ready`, and `worker_done` settled `succeeded` (2026-10-19, Orca 1.4.224) |
-| `codex` | judgment (default pair) | `gpt-6.1-sol`; **subscription cancelled, usable until 2026-11-16**. From that date, report Codex as unavailable instead of launching it |
-| `qwen-code` | parked (workstation upgrade in progress) | Launch only when the user names it. Restore notes: SKILL.md |
-| `opencode` | OpenCode judgment voice (replaces Codex from 2026-11-16); fact fallback; second Argon pool — ids per wave, §3b | OpenCode Go Plus (user, 2026-11-06). `opencode` 2.0.25 at `/opt/homebrew/bin/opencode`. `worker-start --agent opencode --model opencode-go/kimi-k3.1-pro --worktree current` delivered `worker_done` `succeeded` (2026-11-06, Orca 1.4.249). Quota: `rateLimits.opencodeGo` |
-| `gemini`, `kimi`, `minimax`, `grok` (direct CLIs) | — | present in `rateLimits`, `unavailable` — use those models through `opencode` instead |
+| `codex` | judgment (default pair), default implementer | Active again since 2026-11-17 (`codex login status`). Model `gpt-6.2-sol` from 2026-11-25 |
+| `qwen` (Qwen Code CLI) | regular second reviewer; small side tasks | Active since 2026-11-18, in-house gateway. Run `qwen --yolo -p` in a detached worktree (see qwen-execution.md) |
+| OpenCode (all forms) | prohibited | User ban, 2026-11-14. No execution, discovery, authentication or fallback. |
+| `gemini`, `kimi`, `minimax`, `grok` (direct CLIs) | — | present in `rateLimits`, `unavailable` — do not route them through OpenCode |
 | `cursor` | — | not in `rateLimits` at all |
 
 Help strings and Orca group addresses (`@cursor`, `@gemini`, …) are names, not
@@ -31,11 +38,7 @@ substituting another.
 
 ### 1.1 Launch paths
 
-On Orca `1.4.218`+ use `worker-start` for claude, codex, antigravity and opencode.
-
-- **OpenCode:** pass `--model opencode-go/<id>` with `--worktree current` or an
-  existing worktree selector. Orca rejects OpenCode model selection on a new
-  worktree, and `--effort` is unsupported.
+On Orca `1.4.218`+ use `worker-start` only for approved claude, codex and antigravity workers.
 
 - **Codex:** after `worker-start`, read the screen. If the "Update available"
   menu is up, pick Skip (Down, Enter) and send the brief with
@@ -117,65 +120,24 @@ real-world coding … and cyber defense". Specs: 1M unified input+output window.
 | `gemini-3.8-flash-low` | bulk fact collection: one grep, one transcription, counting |
 | `gemini-3.8-flash-medium` | fact collection across several files; citation sweeps; reconciling counts |
 | `gemini-3.8-flash-high` | careful fact tracing (call chains, data flow). Escalate to Sonnet 5.5 if it stalls |
-| `gemini-4-argon-high` | tiebreaker between Claude and Codex. After 2026-11-16, the second judgment voice on high-stakes reviews |
+| `gemini-4-argon-high` | tiebreaker between Claude and Codex; third independent voice on high-stakes diagnosis or review |
 | `gemini-4-argon-low`/`-medium` | not used — they spend the scarce Argon bucket without the judgment depth |
 
 Antigravity also serves `claude-opus-5-5-*`, `claude-sonnet-5-5-*` and
 `gpt-oss-120b-medium`. **Do not pick them.**
 - The Claude models duplicate our Claude family.
-- `gpt-oss-120b` is an open-weight model. It is **not** GPT-6.1 Sol, so it does
-  not replace Codex after the subscription ends.
+- `gpt-oss-120b` is an open-weight model. It is **not** GPT-6.2 Sol, so it does
+  not replace Codex.
 
 ---
 
-## 3b. OpenCode Go — choose the model per wave
+## 3b. OpenCode is disabled
 
-The Go catalog changes often, so this file fixes the **selection rule**, not
-the ids. Skip OpenCode entirely when the project's agent data policy does not
-list it as an allowed family. Otherwise run this at the start of each wave
-that has an OpenCode slot:
-
-1. `opencode models` — list the current ids. Use `opencode-go/*` (the paid Go
-   plan). `opencode/*` is Zen, and only its free models are relevant here.
-2. Drop what the project's data policy forbids:
-   - free and data-sharing ids (see **Free models** below);
-   - Global-region models. They fail with "hosted outside Europe and the
-     United States" until the workspace selects Global.
-   - families that duplicate the pool: `claude-*` (our Claude family). Drop
-     `gpt-*` too while Codex is live; after 2026-11-16 a `gpt-*` id may
-     fill a non-Claude slot.
-   - `qwen*` when the wave already has a Qwen Code worker: the self-hosted
-     Qwen Code runs `qwen3.8-27b` (`~/.qwen/settings.json`), the same Qwen
-     family, so the pair adds no diversity. Count Qwen once per wave.
-3. Pick by role:
-   - **Judgment voice:** a flagship id (`pro`/`max`/an unsuffixed top
-     version, never `flash`/`lite`/`mini`) from a family other than the
-     coordinator's. Prefer the family that answered best in earlier waves of
-     this session. Otherwise prefer Kimi, then GLM, then Qwen, then MiniMax.
-     Within a family take the highest version.
-   - **Fact worker:** a `flash`/`lite` id. Prefer the GLM or Qwen line.
-   - **Argon pool:** the `gemini-*-argon*` id.
-4. If the id has not answered in this session, smoke it with
-   `opencode run -m <id> "Reply with exactly: OK"`. On an error, take the next
-   candidate. Never treat a listed id as available on the strength of the
-   listing alone.
-5. Name the chosen id in the topology announcement and the final report.
-
-Snapshot only, not a contract (2026-11-06): `worker-start` with
-`opencode-go/kimi-k3.1-pro` delivered `worker_done`. `kimi-k3.1-pro`, `kimi-k3`,
-`gemini-4-argon`, `qwen3.8-max`, `glm-5.3`, `minimax-m3`, `qwen3.8-flash` and
-`glm-5.3-flash` answered `opencode run`. `deepseek-*` needed the Global region.
-
-**Quota.** Go meters each model in dollars: 5-hour = 20%, weekly = 50%,
-monthly = 100% of the monthly limit (opencode.ai/docs/go). Read
-`rateLimits.opencodeGo` `session`/`weekly`/`monthly` before each OpenCode
-slot. A dozen one-line smoke calls used 2% of the 5-hour window.
-
-**Free models.** Every `*-free` id, `big-pickle`, the `opencode/*` Zen free
-models and `*-contributor*` models are free for a limited time, and several
-of them retain prompts or use them for training (opencode.ai/docs/zen). Use
-them only where the project's agent data policy allows them (SKILL.md,
-"Resolve the project's agent data policy").
+The user prohibited OpenCode on 2026-11-14. Its earlier model-selection,
+quota-balancing and fallback recipes are removed. Do not invoke its CLI,
+authenticate it, discover its models or launch it through Orca.
+Use only an available provider permitted by both the project policy and global
+rules. If no suitable provider remains, report the blocker and stop or queue.
 
 ---
 
@@ -202,18 +164,22 @@ says nothing about what a wave cost.
 
 ---
 
-## 5. Codex — until 2026-11-16
+## 5. Codex
 
 Authoritative model list: `~/.codex/models_cache.json`.
 
-- `gpt-6.1-sol` — **the Codex model.** Use it for every Codex slot. The user
-  decided on 2026-10-01 that it spends far fewer tokens than Astra for the
-  result.
-- `gpt-6-astra` — only when the user asks.
+- `gpt-6.2-sol` — **the Codex model** from 2026-11-25 (user). Context window
+  500K (max 872K, ~95% effective). Use it for every new Codex slot. Sol over
+  Astra because it spends far fewer tokens for the result (user, 2026-10-01).
+- `gpt-6.1-sol` — previous generation (same 500K window). Use it only to keep an
+  already-running comparison consistent, such as an LLM judge whose baseline
+  scores came from 6.1; re-score the baseline before switching the judge.
+- `gpt-6.2-astra` (context 272K) — only when the user asks.
 - `gpt-6-luna` — fallback fact slot when neither Flash nor Haiku is usable.
 - `gpt-6-sol` and the GPT-5.x line — superseded; do not pick.
 
 Effort ladder: `low | medium | high | xhigh | max | ultra`. Luna stops at `max`.
+`ultra` adds automatic task delegation; do not use it unless asked.
 In the tiebreaker role, run Sol at `xhigh`. Re-run once at `max` before calling
 a disagreement settled.
 
@@ -226,19 +192,18 @@ Task size is a poor guide.
 
 | Kind of work | Default | Fallback |
 |---|---|---|
-| Enumerate, count, transcribe, grep a claim, collect `file:line` citations | `gemini-3.8-flash-low`/`-medium` | OpenCode fact worker (§3b), then Haiku 4.5 `low` |
+| Enumerate, count, transcribe, grep a claim, collect `file:line` citations | `gemini-3.8-flash-low`/`-medium` | Haiku 4.5 `low`, only if permitted and available |
 | Careful fact tracing (call chains, data flow) | `gemini-3.8-flash-high` | `claude-sonnet-5-5` `medium` |
-| Implement against a stated contract; write tests | `claude-sonnet-5-5` / `gpt-6.1-sol` `medium` | — |
-| Single-dimension review (one checklist over one diff) | `claude-sonnet-5-5` / `gpt-6.1-sol` `medium` | — |
-| Adversarial review; hunt the defect nobody has named | `claude-opus-5-5` `high` **and** `gpt-6.1-sol` `high` | after 2026-11-16: Opus + OpenCode judgment voice (§3b); add `gemini-4-argon-high` on high-stakes reviews |
-| Adjudicate a disagreement; failure semantics, concurrency | `claude-opus-5-5` / `gpt-6.1-sol` `xhigh` (after 2026-11-16 the OpenCode judgment voice) | tiebreaker `gemini-4-argon-high`, then the OpenCode Argon pool |
+| Implement against a stated contract; write tests | `claude-sonnet-5-5` / `gpt-6.2-sol` `medium` | — |
+| Single-dimension review (one checklist over one diff) | `claude-sonnet-5-5` / `gpt-6.2-sol` `medium`, plus Qwen | — |
+| Adversarial review; hunt the defect nobody has named | `claude-opus-5-5` `high` **and** `gpt-6.2-sol` `high`, plus Qwen | Codex unavailable: Claude + Qwen + coordinator's synthesis; Argon only on high-stakes reviews |
+| Adjudicate a disagreement; failure semantics, concurrency | `claude-opus-5-5` / `gpt-6.2-sol` `xhigh` | tiebreaker `gemini-4-argon-high` only when policy and quota allow |
 | Long-form prose a person will read | `claude-fable-5-1` `high` | — |
 
-The judgment pair is Opus 5.5 ↔ `gpt-6.1-sol`, and from 2026-11-16 Opus 5.5 ↔
-the OpenCode judgment voice (§3b). When they split on a point that
-matters, check the Argon bucket and add `gemini-4-argon-high` as tiebreaker. If
-the bucket is low, re-run the weaker side once at a higher effort, then put the
-remaining split to the user.
+The judgment pair is Opus 5.5 and `gpt-6.2-sol`. If Codex is unavailable,
+use Claude plus Qwen plus the coordinator's independent synthesis; disclose the
+reduced topology. Add `gemini-4-argon-high` only for a material unresolved disagreement
+or high-stakes review, after checking policy and quota. Never use OpenCode.
 
 ---
 

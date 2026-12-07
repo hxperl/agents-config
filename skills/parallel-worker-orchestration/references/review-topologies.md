@@ -41,15 +41,15 @@ and include that path as a mandatory prerequisite in every Claude, Codex, or
 other worker task; never assume a fresh worker will discover the skill
 implicitly.
 
-For every PR, assign one Claude worker and one Codex worker (`gpt-6.1-sol`,
-until 2026-11-16) by default to independently review the verified base-to-head
-diff. Add a Gemini 3.8 Flash worker when the PR needs bulk evidence (call-site
+For every PR, assign one Claude worker and one Qwen reviewer (user, 2026-11-23)
+by default to independently review the verified base-to-head diff; add a Codex
+(`gpt-6.2-sol`) review for safety, security, data or high-stakes changes, and
+follow the stricter verdict on those (SKILL.md, Conflicting reviews). Add a Gemini 3.8 Flash worker when the PR needs bulk evidence (call-site
 counts, citation sweeps); its output is evidence, not findings. Add Gemini 4
-Argon High only as the tiebreaker (see the consensus round). After 2026-11-16,
-the second reviewer is the OpenCode judgment voice (`--agent opencode`,
-model chosen per wave in `model-and-effort.md` §3b); add Argon High for pre-prod or design-critical
-PRs. Only when the project's agent data policy allows OpenCode; otherwise
-Claude plus the coordinator's synthesis, with Argon High on high-stakes PRs. Each task must also
+Argon High only as the tiebreaker (see the consensus round). If Codex is
+unavailable, use Claude plus Qwen plus the coordinator's independent review, with
+Argon High on high-stakes PRs only when policy and quota permit. OpenCode is globally
+prohibited, not an alternate reviewer. Each task must also
 embed the intent-aware core contract: read the entire live PR body, commits,
 comments/reviews, linked tickets and predecessor/successor/stacked PRs; produce
 the complete intent ledger before findings; do not classify verified follow-up

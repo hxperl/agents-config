@@ -21,6 +21,23 @@ task graph, provision the required number and mix of Orca workers, supervise
 their dispatches, and return one evidence-backed result. Do not make the user
 manually create terminals, tasks, or dispatches.
 
+## Global security override (user decision, 2026-11-14)
+
+OpenCode is prohibited on every project: `opencode`, `opencode2`, OpenCode
+Go/Zen, Orca OpenCode workers, and routing any provider through OpenCode.
+Do not execute it for model discovery, authentication, smoke tests, reviews,
+fallback or quota recovery. An older project allow-list, a remaining historical
+example, or a local installation does not grant an exception. Only an explicit
+user reversal can change this rule. When approved providers are unavailable,
+report the limitation and stop or queue; never route around the ban.
+
+Never print raw repository/account inventories or credential-bearing URLs.
+Process discovery responses privately and emit only required allowlisted fields.
+Do not copy tokens, passwords, private keys, private health records or real chat
+data into logs, reports or worker briefs. Check Git HTTPS URLs for userinfo
+without printing their values; do not change unrelated credentials or revoke
+tokens without separate authority.
+
 ## Mandatory startup
 
 1. Read and follow the available `orchestration` skill before taking any Orca
@@ -31,53 +48,20 @@ manually create terminals, tasks, or dispatches.
    prompt.
 4. If Orca cannot run, report the exact error and stop. Do not silently switch
    coordination systems or guess unsupported commands.
-5. Resolve the project's agent data policy (next section) before choosing any
-   family. A family the policy excludes is unavailable for this run.
+5. Apply explicit user and project restrictions to each worker's provider and inputs.
 6. Announce the selected topology and worker assignments briefly, including
-   one line that states the data policy in force and where it came from, then
+   one line summarizing the approved providers and relevant input restrictions, then
    start. Do not ask for confirmation when the user's request already
    authorizes parallel workers.
 
 CLI flags change between Orca versions. Do not copy commands from this skill or
 memory. Derive every command from the version-matched orchestration guide.
 
-## Resolve the project's agent data policy
+## Scope worker access
 
-Which providers may receive this project's code is the user's decision, made
-once per project and recorded in the project's rules file. Never infer it.
+Use the worker families the user requested and share only the files, diffs and context each assignment needs. Follow any explicit project or user restrictions. If a requested provider conflicts with an existing restriction, resolve that conflict before sending restricted material. A missing policy header does not delay an explicitly authorized assignment. Ask only when a specific data transfer or provider permission is genuinely unclear.
 
-1. Find the repository root's `AGENTS.md`. Fall back to `CLAUDE.md` when
-   there is no `AGENTS.md`; in ma-client they are one file through a symlink.
-   Look for the section headed `## Agent data policy` or
-   `## 에이전트 데이터 정책`.
-2. **If the section exists,** apply it as written. It lists:
-   - the project type (company or personal);
-   - the provider families allowed to receive code, diffs, logs or data
-     (for example `Claude, Codex, Gemini (Antigravity)`);
-   - whether free or data-sharing models are allowed;
-   - whether Global-region models (hosted outside the EU/US) are allowed;
-   - who decided it, and when.
-   Only the user changes it. When the user's request in this session
-   contradicts it, ask before acting and update the section with the answer.
-3. **If the section is missing,** ask the user before the first wave. Ask
-   these four questions in one prompt: project type, allowed families,
-   free models, Global region. Offer the most conservative choice first for
-   a repository whose `origin` is under an organization rather than the
-   user's own account. Then write the answers into the rules file as the
-   section above, in the file's language. When that file is shared with a
-   team (tracked in a company repository), follow the repository's own
-   rules for changing rule documents and ask before you commit, push or open
-   a PR.
-4. **If you cannot ask** (non-interactive run), apply the most conservative
-   policy for this run: Claude, Codex and Gemini (Antigravity) only, no free
-   models, no Global region. Report that the policy is missing.
-5. Put the resolved policy in every worker brief. Workers must not send the
-   project's content to any other provider.
-
-Families that the policy excludes are unavailable for this run, not
-substitutable. When the policy excludes OpenCode and Codex is past
-2026-11-16, judgment is Claude plus the coordinator's own synthesis.
-Gemini 4 Argon High is the added voice on high-stakes reviews only.
+OpenCode is prohibited globally, including Go, Zen, wrappers and fallback. Do not run it for discovery, authentication, testing or quota recovery.
 
 ## Preserve the user's authority
 
@@ -136,53 +120,46 @@ They are independent of which agent is coordinating; determine the coordinator's
 own family first, then apply them in order. Rule 1 outranks every other rule
 here, and none of them may reduce an explicit worker count.
 
-The worker families on this machine (user decision, 2026-10-19, after measuring
-Argon's quota):
+The worker families on this machine (user decisions 2026-10-19 → 2026-11-25):
 
-- **Claude** (`--agent claude`) and **Codex** (`--agent codex`, `gpt-6.1-sol`)
-  are the default judgment pair. The Codex subscription ends **2026-11-16**.
-  From that date Codex is unavailable: say so instead of launching it.
+- **Claude** (`--agent claude`) and **Codex** (`--agent codex`) are the default
+  judgment pair. Codex came back on 2026-11-17 (`codex login status`); it is the
+  default **implementer** for large work, Claude workers review and implement the
+  independent second version. If Codex fails readiness, retry once later before
+  reporting it unavailable.
+- **Codex model = `gpt-6.2-sol`** from 2026-11-25 (verified in
+  `~/.codex/models_cache.json` and a live smoke call). Context window **500K**
+  (max 872K, ~95% effective); efforts `low | medium | high | xhigh | max | ultra`
+  (`ultra` = automatic task delegation; do not use unless asked). `gpt-6.1-sol`
+  is now "previous generation": use it only to keep an already-running
+  comparison series consistent (for example an LLM judge that scored the
+  baseline). `gpt-6.2-astra` (context 272K) only on request.
+  Non-interactive form: `codex exec --skip-git-repo-check -s read-only|workspace-write
+  -m gpt-6.2-sol -c model_reasoning_effort=high "<brief>" < /dev/null > out 2>&1`.
 - **Gemini 3.8 Flash** (`--agent antigravity --model
   gemini-3.8-flash-<low|medium|high>`) does fact collection, replacing Qwen.
   It draws on Antigravity's 5-hour-refreshed Gemini bucket.
 - **Gemini 4 Argon High** (`--agent antigravity --model gemini-4-argon-high`)
   is a **scarce tiebreaker**. Its Pro quota is weekly-only with no 5-hour
   refresh, and one research task consumed 14% of it (2026-10-19). Use it only:
-  - when the two judgment voices (Claude and Codex, from 2026-11-16 Claude
-    and the OpenCode judgment voice) disagree on a point that matters;
-  - after 2026-11-16, as an added judgment voice on high-stakes reviews
-    (pre-prod, design decisions). Otherwise, judgment is Claude plus the
-    OpenCode judgment voice, with Flash evidence.
-- **Qwen Code is parked** (2026-10-19) while its workstation is being upgraded.
-  Launch it only when the user names it. When the user brings it back, restore
-  `references/qwen-execution.md` and `qwen-verifier-loop.md` from
-  `~/.claude/skills-backup/qwen-parked-20261019/` (also in this repo's git history before the 2026-10-19 commit), re-measure it, and decide
-  with the user how it shares fact collection with Flash.
+  - when Claude and Codex, or Claude and the coordinator, disagree on a point
+    that matters;
+  - as a third independent diagnosis on an urgent, high-stakes problem
+    (2026-11-25: Claude + Codex + Argon diagnosed a quality regression).
+- **Qwen Code is active** (restored 2026-11-18; model `qwen-optimal` = Qwen4-35B-A3B since 2026-12-05, `qwen3.8-27b` retired) and is a **regular reviewer**:
+  every PR gets a Claude review and a separate Qwen review (user, 2026-11-19 /
+  2026-11-23). Run it as `qwen --yolo -p "<brief> 결과를 <report>.md 에 써라(그 파일 외 쓰기 금지)"`
+  in a detached review worktree; no heavy test suites. It is also first choice
+  for small side tasks. If a 90-second smoke (`qwen -p "reply with just: ok"`)
+  fails, substitute a fresh Codex session and switch back when Qwen recovers.
+  See `references/qwen-execution.md` and `qwen-verifier-loop.md`.
 - Antigravity also serves Claude 5.5 models and `gpt-oss-120b`. Never pick
   them: the Claude models duplicate our Claude family, and `gpt-oss-120b` is
-  not GPT-6.1 Sol and does not replace Codex.
-- **OpenCode Go** (`--agent opencode --model opencode-go/<id>`, Go Plus
-  subscription, user decision 2026-11-06) adds families that are not Google,
-  Anthropic or OpenAI. Its catalog changes often, so **this skill names roles,
-  not model ids**: pick the id per wave with the selection procedure in
-  `references/model-and-effort.md` §3b and record it in the topology
-  announcement. Roles:
-  - **OpenCode judgment voice** — the non-Claude judgment slot. From
-    2026-11-16 it takes Codex's place in the default judgment pair; before
-    then, use it when Codex or Claude lacks headroom. Until its review quality
-    is measured here, give it the same brief as Claude and compare.
-  - **OpenCode fact worker** — fact collection when Gemini Flash is unavailable
-    or its bucket is exhausted, under the same Flash rules: narrow, cited,
-    `not found` allowed, no judgment.
-  - **OpenCode Argon** — a second Argon pool for the tiebreaker slot when the
-    Antigravity Argon bucket is low. The tiebreaker-only rule still applies.
-  - In Orca, `--effort` is unsupported for OpenCode, and `--model` needs an
-    existing worktree (`--worktree current` or a selector), not `new-*`.
-  - Models the Go workspace serves only under the Global region (hosted
-    outside the EU/US; DeepSeek on 2026-11-06) are used only where the
-    project's data policy allows the Global region.
-- **Free and data-sharing models** (every `*-free` id, `big-pickle`, the
-  `opencode/*` Zen free models, any `*-contributor*` model) retain or train on
+  not GPT-6.2 Sol and does not replace Codex.
+- **OpenCode is prohibited** (user, 2026-11-14). It is not a judgment,
+  fact-collection, Argon or unavailable-provider fallback. Do not run its CLI.
+- **Free and data-sharing models** (every `*-free` id, `big-pickle`,
+  any `*-contributor*` model) retain or train on
   prompts. Use them only where the project's data policy allows them.
   The user's default (2026-11-06) is banned on company projects and allowed
   on personal ones.
@@ -193,12 +170,12 @@ Argon's quota):
 2. **Never spawn the coordinator's own family for diversity alone.** Diversity
    means a family the coordinator is not. Add a same-family worker only when
    the user asks for it or same-family replication is itself the point. When
-   the coordinator is Claude, the judgment slot is Codex (until 2026-11-16, then the OpenCode judgment voice),
-   and the coordinator's own synthesis is the second view.
+   the coordinator is Claude, the judgment slot is Codex. If Codex is
+   unavailable, use Claude plus Qwen plus the coordinator's independent
+   synthesis and disclose the reduced topology; never substitute OpenCode.
 3. **The default flexible pool is one Claude worker plus one Codex worker for
    judgment, plus Gemini 3.8 Flash workers for any separable fact
-   collection.** After 2026-11-16 it is one Claude worker plus one OpenCode judgment voice,
-   plus Flash. The coordinator is outside this count. Never invent duplicate
+   collection**, plus Qwen as the standing second reviewer. The coordinator is outside this count. Never invent duplicate
    work merely to fill a slot.
 4. **Bulk goes to Gemini 3.8 Flash.** Additional flexible slots for broad
    exploration, file sweeps, and fan-out whose width is a judgment call go to
@@ -259,28 +236,27 @@ the routing decision; omitting `--model`/`--effort` is a choice, not a neutral
 default. Fact collection: Gemini 3.8 Flash `low`/`medium` (`high` for careful
 tracing). Flash scores ~20% on Terminal-Bench 4.0, so keep it on narrow,
 checkable tasks, never open-ended agentic work. Ordinary implementation and
-single-dimension review: Sonnet 5.5 or `gpt-6.1-sol` at `medium`. Adversarial
-review or adjudication: Opus 5.5 at `high`/`xhigh` and `gpt-6.1-sol` at
+single-dimension review: Sonnet 5.5 or `gpt-6.2-sol` at `medium`. Adversarial
+review or adjudication: Opus 5.5 at `high`/`xhigh` and `gpt-6.2-sol` at
 `high`/`xhigh`; tiebreak with `gemini-4-argon-high`. Fable 5.1 is a narrative
 specialist, not the reviewer.
 
-**Codex slots run on `gpt-6.1-sol`, not Astra** (user, 2026-10-01). Raise Sol's
-effort before reaching for Astra; use `gpt-6-astra` only on request.
+**Codex slots run on `gpt-6.2-sol`, not Astra** (Sol over Astra: user,
+2026-10-01; 6.2 over 6.1: user, 2026-11-25). Raise Sol's effort before reaching
+for Astra; use `gpt-6.2-astra` only on request. Never switch the model of an
+LLM judge in the middle of a comparison: re-score the baseline with the new
+judge first.
 
-**Availability is measured, never inferred from a help string.** Usable here:
-`claude`, `antigravity` (verified end to end through `worker-start` on
-2026-10-19 with `gemini-3.8-flash-medium`), `opencode` (verified end to end
-2026-11-06 through `worker-start`; model ids per wave, §3b), and `codex` until 2026-11-16.
-List Antigravity's models with `agy models` and OpenCode's with
-`opencode models`. Confirm per wave with `orca account
-list --json`: Antigravity reports separate buckets for Gemini models, Gemini 4
-Argon, and Claude/GPT models. Read the Gemini bucket before a Flash fan-out,
-and the Argon bucket before any Argon slot. Read `rateLimits.opencodeGo`
-(`session` 5h, `weekly`, `monthly`) before any OpenCode slot. Report an unavailable family
-rather than substituting another.
+**Availability is measured, never inferred from a help string.** Check
+`orca account list --json` without exposing account identifiers or credentials.
+Only approved, non-prohibited families are candidates. Read Antigravity's
+`Gemini Models` bucket before Flash and its `Gemini 4 Argon` bucket before
+Argon. List approved Gemini models with `agy models` when necessary.
+Do not run OpenCode discovery or use `rateLimits.opencodeGo` as routing input.
+Report an unavailable approved family rather than silently substituting one.
 
 `references/model-and-effort.md` has the Claude and Codex per-model tiers,
-effort ladders, and misrouting traps. Its Qwen rows apply only while Qwen is parked-and-restored.
+effort ladders, and misrouting traps, including the Qwen rows.
 
 **State output constraints explicitly.** For bounded templates, fixed section
 order, or hard length limits, spell out every constraint in the brief and
@@ -352,6 +328,41 @@ For genuinely independent implementations, use isolated Orca worktrees and
 explicit file or module ownership, then let the master select and integrate the
 result. Never auto-merge competing implementations.
 
+### Independent implementations for important fixes (user, 2026-11-25)
+
+For any fix that matters (a user-facing regression, safety, an urgent client
+complaint), give the **same brief** to a Codex implementer and a Claude
+implementer on separate branches/worktrees off the same base. Neither sees the
+other's result. Compare them with the same tests or evaluation harness, then pick
+one or merge the better parts. Urgency is not a reason to skip this. Diagnosis of
+an important problem is likewise done independently (Claude, Codex, and Argon
+when the stakes justify it) before the coordinator synthesizes.
+
+### Conflicting reviews
+
+When two reviewers disagree, do not average. On safety, security, data loss or
+crisis-handling findings, follow the stricter reviewer until the finding is
+fixed or disproved with evidence; send the fix back to the same stricter
+reviewer for re-review. If a fix keeps failing the same review, simplify the
+design (remove the risky part) rather than patching it again.
+
+### Cost guard for bulk model runs (user incident, 2026-11-25)
+
+Evaluation harnesses, replays and multi-turn simulations can burn a client's API
+credits in an hour. Before any run that makes more than a handful of paid model
+calls:
+
+1. Estimate the cost from real per-call usage (cache reads, cache writes, output)
+   and the planned call count, and tell the user the number.
+2. Never run bulk tests on a client- or environment-owned API key (for example a
+   dev deployment's secret). Use a local stack whose model calls go through the
+   user's own subscription CLI, or a key the user explicitly assigns to testing.
+3. Throttle (2 concurrent by default) and stop immediately on a credit, quota or
+   usage-limit error; report it and never route around it with another key or
+   provider.
+4. Remember that "running locally" does not mean free: a local server still
+   calls the provider API unless its client is pointed at the CLI.
+
 ## Build worker tasks
 
 Create a separate orchestration task and dispatch for each assignment. Every
@@ -399,8 +410,8 @@ pause, resume, correction, or recovery message sent to an interactive worker.
 1. Create or select the exact number of dedicated fresh worker terminals for
    the requested or derived agent pool. **The launch path depends on the
    Orca version** (`orca --version`; `references/model-and-effort.md` §1.1):
-   on `1.4.218`+ use `worker-start` for claude, codex, antigravity and
-   opencode (antigravity measured 2026-10-19, opencode 2026-11-06 on 1.4.249). Only below `1.4.217` does codex need
+   on `1.4.218`+ use `worker-start` for approved claude, codex and antigravity
+   workers. OpenCode remains prohibited. Only below `1.4.217` does codex need
    the low-level `terminal create` + `dispatch --inject` path. After a Codex
    `worker-start`, read the screen for its update menu (enaible/AGENTS.md).
 2. Wait until each terminal is ready before injection — by reading its screen
