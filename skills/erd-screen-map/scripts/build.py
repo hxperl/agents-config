@@ -99,8 +99,9 @@ def check_ref(ref, where: str, roots: dict[str, Path], problems: Problems) -> No
         problems.unregistered_repos.add(repo)
         return
     problems.refs_checked += 1
-    target = (roots[repo] / relative).resolve()
-    if not target.is_relative_to(roots[repo]) or not target.is_file():
+    root = roots[repo]
+    target = (root / relative).resolve()
+    if root not in target.parents or not target.is_file():
         problems.error(f"{where}: {repo}:{ref['location']} — file not found within its repository root")
         return
     with target.open(encoding="utf-8", errors="replace") as handle:

@@ -12,7 +12,7 @@ description: 앱 화면 → API → DB 테이블을 이어서 보는 로컬 HTML
 
 ## 빠른 경로
 
-가상 쇼핑몰 예제는 아래 명령으로 빈 DB부터 HTML까지 만들 수 있다. 로컬에 Python 3과 PostgreSQL 실행 파일
+가상 쇼핑몰 예제는 아래 명령으로 빈 DB부터 HTML까지 만들 수 있다. 로컬에 Python 3.8 이상과 PostgreSQL 실행 파일
 (`initdb`, `pg_ctl`, `psql`)이 필요하다. Claude 전용 경로에 설치했다면 `SKILL` 환경 변수에 그 경로를 넣는다.
 
 ```sh
