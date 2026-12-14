@@ -48,10 +48,20 @@ could hurt users or data. Put the unverified thing in the badge text.
 
 1. **Every card points at a real diff hunk.** Copy snippet lines from the
    actual diff (`git diff`, `gh pr diff`). If you cannot point at a hunk, there
-   is no card. Never invent code for a snippet.
+   is no card. Never invent code for a snippet. To shorten a long hunk, replace
+   the skipped lines with one `~` line (rendered as "⋯"); never drop lines
+   silently, because the popup would show code that does not exist.
+   Unchanged code that a card depends on (the consumer that reads a changed
+   shape, the caller of a changed guard) may be a snippet too: use only
+   context lines (` `/`!`) and say "unchanged" in its title. Code outside the
+   repository (dependencies, other services) cannot be pinned to this commit:
+   cite it in `why` or `legend` with the package and version or repository and
+   commit you read.
 2. **Pin to the full commit SHA.** Use `git rev-parse <ref>` for the 40-character
-   SHA. Take each snippet's line number from the file at that SHA:
-   `git show <sha>:<path> | grep -n '<text>'`. The build script rejects short SHAs.
+   SHA. A snippet's `line` is the head-file line of its first `!` line, or of
+   its first non-removed line when it has no `!`; take it from the file at that
+   SHA with `git show <sha>:<path> | grep -n '<text>'`. The build script rejects
+   short SHAs, and `check_snips.py` rejects a `line` outside the snippet.
 3. **Truth-table rows come from the tests' real inputs.** Read the test file and
    use its input values and case names. Do not add illustrative inputs the
    tests do not use; if a case matters but has no test, keep the row and say
@@ -63,6 +73,19 @@ could hurt users or data. Put the unverified thing in the badge text.
 5. **Revert evidence is measured or marked missing.** Write "reverting X fails N
    tests" only if you or the PR author actually reverted and ran it. Otherwise
    write "not recorded". Never estimate a count.
+   - **Run it where the changed path runs.** A web-only branch is exercised only
+     by tests run on the web platform (for example `flutter test --platform
+     chrome`, a browser test runner); a VM or Node run of the same file passes
+     whether the fix is there or not. Do not conclude "this test cannot run on
+     that platform" from its imports: try it. Name the platform in the revert
+     text.
+   - **Say whether CI runs that platform.** Find the test command in the CI
+     configuration. A change that only a local Chrome run catches is "locked
+     locally, not in CI": badge it `warn`, not `ok`.
+   - **Name the test set you ran**: the test files the PR touched, plus any
+     other suite CI runs for those paths (a separate root or app test target,
+     golden tests). A test that fails in a set you did not run is not evidence
+     either way.
 6. **Say what you did not check.** Server behavior outside the repo, production
    data, subscribers, other clients: put it in the badge or legend.
 7. **Verify the consumer before calling a contract change safe.** For a `data`
@@ -84,17 +107,22 @@ could hurt users or data. Put the unverified thing in the badge text.
    to run tests; otherwise use what the PR records, or "not recorded".
 5. Write the data JSON (schema below). Start from
    `assets/example-frontend.json` or `assets/example-backend.json`.
-6. Build: `python3 -I <skill>/scripts/build.py data.json out.html`. It refuses to
+6. Check the snippets against the code:
+   `python3 -I <skill>/scripts/check_snips.py data.json <repo> <base sha> <head sha>`.
+   Exit 0 means every snippet is real code at those commits. Fix every
+   mismatch it reports; do not build until it passes.
+7. Build: `python3 -I <skill>/scripts/build.py data.json out.html`. It refuses to
    build if a card has no snippet, a node is missing, a table row is malformed
    or the SHA is short. Fix the data, not the script.
-7. Verify: find a `playwright-core` install (any project's `node_modules`, or
-   `npm ls -g playwright-core`) and run
+8. Verify: find a `playwright-core` install (any project's `node_modules`, or
+   `npm ls -g playwright-core`); if its browser is missing, install the matching
+   one in that directory with `npx playwright-core install chromium`. Run
    `node <skill>/scripts/verify.js <dir containing node_modules> out.html <outdir>`.
    It renders headlessly, so it never takes over the user's screen. It checks
    that every card renders, the hover popup opens, and the page has no errors.
    Then **open `full.png` and `hover.png` and look at them** before saying the
    page is done. If no playwright-core exists, say the render was not verified.
-8. Report the HTML path and anything marked unverified.
+9. Report the HTML path and anything marked unverified.
 
 ## Data schema
 
@@ -110,7 +138,7 @@ could hurt users or data. Put the unverified thing in the badge text.
   "flow": "one line describing how a request travels across the lanes",
   "snips": {
     "key": { "path": "src/…", "line": 41, "title": "file.ts:41 — what this hunk is",
-             "body": "+added\n-removed\n!key line (highlighted)\n context" }
+             "body": "+added\n-removed\n!key line (highlighted)\n context\n~ 12 lines skipped" }
   },
   "cards": [ {
     "kind": "branch|data|life|surface|effect",
@@ -129,8 +157,11 @@ could hurt users or data. Put the unverified thing in the badge text.
 }
 ```
 
-Text fields marked HTML are inserted as HTML: escape `<` as `&lt;` when you mean
-code. Snippet bodies are escaped by the page. The last column of a table is
+Text fields marked HTML (`subtitle`, `why`, table cells, `legend`, `minor.text`,
+`footer`) are inserted as HTML: escape `<` as `&lt;` when you mean code. Every
+other field, including `title`, `badge` text, `evidence.tests` and
+`evidence.revert`, is plain text and shown literally, so `<code>` there appears
+as characters. Snippet bodies are escaped by the page. The last column of a table is
 the "after" column and is styled as such.
 
 ## Files
@@ -138,5 +169,7 @@ the "after" column and is styled as such.
 - `assets/template.html` — the page; the build script injects the data.
 - `assets/example-frontend.json`, `assets/example-backend.json` — complete
   examples at the expected quality. Build either to see the target output.
+- `scripts/check_snips.py` — checks every snippet against the code at the base
+  and head commits.
 - `scripts/build.py` — validates the data and writes the HTML.
 - `scripts/verify.js` — headless render check with screenshots.

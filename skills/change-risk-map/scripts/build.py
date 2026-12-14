@@ -14,7 +14,7 @@ from pathlib import Path
 KINDS = {"branch", "data", "life", "surface", "effect"}
 BADGES = {"ok", "warn", "risk"}
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
-PREFIXES = {"+", "-", "!", " "}
+PREFIXES = "+-! ~"
 
 
 def validate(d):
@@ -37,7 +37,7 @@ def validate(d):
             errs.append(f"snips.{key}.line must be a positive integer")
         for i, line in enumerate(str(s.get("body", "")).split("\n"), 1):
             if line and line[0] not in PREFIXES:
-                errs.append(f"snips.{key}.body line {i} must start with '+', '-', '!' or ' '")
+                errs.append(f"snips.{key}.body line {i} must start with '+', '-', '!', ' ' or '~' (elision)")
 
     node_ids = set()
     for lane in d.get("lanes", []):

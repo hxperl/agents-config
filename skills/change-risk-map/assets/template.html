@@ -65,6 +65,7 @@
   .pop .l.a{background:rgba(46,160,67,.18)}
   .pop .l.d{background:rgba(248,81,73,.18)}
   .pop .l.h{background:rgba(187,128,9,.22)}
+  .pop .l.gap{color:#8b949e;font-style:italic;background:transparent}
   .pin{font-size:11px;color:var(--sub)}
   details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
   summary{cursor:pointer;font-weight:600}
@@ -166,7 +167,7 @@ const pop=document.getElementById('pop'), popT=document.getElementById('popT'), 
 document.addEventListener('mouseover', e => {
   const r=e.target.closest('.ref'); if(!r) return; const s=D.snips[r.dataset.snip]; if(!s) return;
   popT.textContent = s.title;
-  popB.innerHTML = s.body.split('\n').map(l => { const p=l[0]; const cls=p==='+'?'a':p==='-'?'d':p==='!'?'h':''; const t=p==='!'?' '+l.slice(1):l; return `<span class="l ${cls}">${esc(t)||' '}</span>`; }).join('');
+  popB.innerHTML = s.body.split('\n').map(l => { const p=l[0]; if (p==='~') return `<span class="l gap">⋯ ${esc(l.slice(1).trim()||'생략')}</span>`; const cls=p==='+'?'a':p==='-'?'d':p==='!'?'h':''; const t=p==='!'?' '+l.slice(1):l; return `<span class="l ${cls}">${esc(t)||' '}</span>`; }).join('');
   pop.style.display='block';
   const b=r.getBoundingClientRect(), w=Math.min(640, window.innerWidth-24);
   let x=Math.min(b.left, window.innerWidth-w-12), y=b.bottom+8; const h=pop.offsetHeight;
