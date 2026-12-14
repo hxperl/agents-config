@@ -1,0 +1,170 @@
+{
+  "meta": {
+    "title": "#482 주문 부분 환불 지원 — 위험 변경 지도 (백엔드 예시)",
+    "subtitle": "head <code>9f2c4e1a7b3d5c6e8f0a1b2c3d4e5f6a7b8c9d0e</code> · base <code>main</code> · 프로덕션 파일 5개(+142 −37) · 테스트 3개(+268)",
+    "repoUrl": "https://github.com/example/order-service",
+    "sha": "9f2c4e1a7b3d5c6e8f0a1b2c3d4e5f6a7b8c9d0e"
+  },
+  "lanes": [
+    {"title": "API", "nodes": [
+      {"id": "ctrl", "name": "POST /orders/{id}/refunds", "file": "src/order/refund.controller.ts", "changed": true},
+      {"id": "authz", "name": "RefundPolicy (권한)", "file": "src/order/refund.policy.ts", "changed": true}
+    ]},
+    {"title": "도메인 · 서비스", "nodes": [
+      {"id": "svc", "name": "RefundService.refund", "file": "src/order/refund.service.ts", "changed": true},
+      {"id": "rule", "name": "Order.refundableAmount", "file": "src/order/order.entity.ts", "changed": true}
+    ]},
+    {"title": "저장소", "nodes": [
+      {"id": "db", "name": "refunds 테이블", "file": "migrations/20261201_partial_refund.sql", "changed": true}
+    ]},
+    {"title": "외부", "nodes": [
+      {"id": "pg", "name": "결제사 환불 API", "file": "src/payment/pg.client.ts", "changed": false},
+      {"id": "bus", "name": "order.refunded 이벤트", "file": "src/events/order-events.ts", "changed": true}
+    ]}
+  ],
+  "flow": "클라이언트 → 컨트롤러 → 권한 → RefundService → DB 트랜잭션 → 결제사 → 이벤트",
+  "snips": {
+    "amount": {
+      "path": "src/order/order.entity.ts", "line": 88, "title": "order.entity.ts:88 — 환불 가능 금액",
+      "body": "   refundableAmount(): number {\n-    return this.status === 'PAID' ? this.total : 0;\n!    if (this.status !== 'PAID' && this.status !== 'PARTIALLY_REFUNDED') return 0;\n!    return this.total - this.refundedTotal;\n   }"
+    },
+    "validate": {
+      "path": "src/order/refund.service.ts", "line": 41, "title": "refund.service.ts:41 — 요청 금액 검사",
+      "body": "+    if (req.amount <= 0) throw new BadRequest('AMOUNT_NOT_POSITIVE');\n!    if (req.amount > order.refundableAmount()) throw new Conflict('AMOUNT_EXCEEDS_REFUNDABLE');\n-    if (order.status !== 'PAID') throw new Conflict('NOT_REFUNDABLE');"
+    },
+    "tx": {
+      "path": "src/order/refund.service.ts", "line": 52, "title": "refund.service.ts:52 — 트랜잭션 경계",
+      "body": "-    const pgResult = await this.pg.refund(order.paymentId, order.total);\n-    await this.db.transaction(async (tx) => {\n+    await this.db.transaction(async (tx) => {\n!      const locked = await tx.orders.findForUpdate(order.id);\n+      const refund = await tx.refunds.insert({ orderId: locked.id, amount: req.amount, status: 'PENDING' });\n!      const pgResult = await this.pg.refund(locked.paymentId, req.amount, { idempotencyKey: refund.id });\n       await tx.refunds.update(refund.id, { status: 'DONE', pgTxId: pgResult.id });"
+    },
+    "migration": {
+      "path": "migrations/20261201_partial_refund.sql", "line": 1, "title": "20261201_partial_refund.sql:1 — 스키마",
+      "body": "+ALTER TABLE orders ADD COLUMN refunded_total BIGINT NOT NULL DEFAULT 0;\n+ALTER TABLE refunds ADD COLUMN amount BIGINT;\n!UPDATE refunds SET amount = (SELECT total FROM orders WHERE orders.id = refunds.order_id);\n!ALTER TABLE refunds ALTER COLUMN amount SET NOT NULL;\n-ALTER TABLE refunds ADD CONSTRAINT refunds_order_id_key UNIQUE (order_id);\n+ALTER TABLE refunds DROP CONSTRAINT refunds_order_id_key;"
+    },
+    "dto": {
+      "path": "src/order/refund.controller.ts", "line": 19, "title": "refund.controller.ts:19 — 요청·응답",
+      "body": " class RefundRequest {\n!  @IsInt() @IsOptional() amount?: number;  // 없으면 남은 금액 전부\n }\n class RefundResponse {\n-  refunded: boolean;\n!  refundId: string;\n!  refundedAmount: number;\n!  remainingAmount: number;\n }"
+    },
+    "policy": {
+      "path": "src/order/refund.policy.ts", "line": 10, "title": "refund.policy.ts:10 — 누가 환불할 수 있나",
+      "body": "   canRefund(actor: Actor, order: Order): boolean {\n-    return actor.role === 'ADMIN';\n!    return actor.role === 'ADMIN' ||\n!      (actor.role === 'SELLER' && actor.sellerId === order.sellerId);\n   }"
+    },
+    "event": {
+      "path": "src/events/order-events.ts", "line": 27, "title": "order-events.ts:27 — 이벤트 페이로드",
+      "body": "   export interface OrderRefunded {\n     orderId: string;\n-    // 전액 환불만 존재\n!    amount: number;\n!    isFull: boolean;\n   }"
+    },
+    "log": {
+      "path": "src/order/refund.service.ts", "line": 70, "title": "refund.service.ts:70",
+      "body": "-    this.logger.info('refund done');\n+    this.logger.info('refund done', { orderId, refundId });"
+    }
+  },
+  "cards": [
+    {
+      "kind": "branch", "nodes": ["rule", "svc", "ctrl"],
+      "title": "① 환불 가능 여부가 「결제 완료면 전액」에서 「남은 금액까지」로 바뀐다",
+      "badge": ["ok", "테스트로 잠김"],
+      "why": "전에는 <code>PAID</code>일 때 전액만 환불했어요. 이제 부분 환불 상태에서도 남은 금액만큼 더 환불할 수 있고, 요청 금액이 남은 금액을 넘으면 409로 막아요.",
+      "refs": ["amount", "validate"],
+      "table": {
+        "head": ["주문 상태 · 요청", "변경 전", "변경 후"],
+        "rows": [
+          ["PAID · 금액 생략", "전액 환불", "전액 환불", 0],
+          ["PAID · 일부 금액", "전액 환불 (금액 무시)", "요청 금액만 환불", 1],
+          ["PARTIALLY_REFUNDED · 남은 금액 이하", "409 NOT_REFUNDABLE", "요청 금액만 환불", 1],
+          ["PARTIALLY_REFUNDED · 남은 금액 초과", "409 NOT_REFUNDABLE", "409 AMOUNT_EXCEEDS_REFUNDABLE", 1],
+          ["금액 0 또는 음수", "전액 환불 (금액 무시)", "400 AMOUNT_NOT_POSITIVE", 1],
+          ["CANCELLED · REFUNDED", "409 NOT_REFUNDABLE", "409 AMOUNT_EXCEEDS_REFUNDABLE (남은 금액 0)", 1]
+        ]
+      },
+      "legend": "빨간 행 = 응답이 바뀐 경우. 마지막 행은 오류 코드 이름이 바뀌어 클라이언트 분기가 깨질 수 있어요.",
+      "evidence": {"tests": ["refunds only the requested amount when partially refunded", "rejects amounts above the refundable remainder", "rejects non-positive amounts"], "revert": "remainder 검사를 되돌리면 3건 실패"}
+    },
+    {
+      "kind": "life", "nodes": ["svc", "db", "pg"],
+      "title": "② 결제사 호출이 트랜잭션 안으로 들어가고 행 잠금이 생긴다",
+      "badge": ["warn", "잠금 시간 측정 필요"],
+      "why": "전에는 결제사 환불을 먼저 부르고 DB를 나중에 기록해서, 동시에 두 번 요청하면 이중 환불이 가능했어요. 이제 주문 행을 잠그고 <code>PENDING</code> 기록을 먼저 남긴 뒤 멱등 키로 결제사를 불러요. 대신 결제사 응답이 올 때까지 주문 행 잠금이 유지돼요.",
+      "refs": ["tx"],
+      "table": {
+        "head": ["상황", "변경 전", "변경 후"],
+        "rows": [
+          ["같은 주문에 환불 요청 2건 동시", "결제사 환불 2번 (이중 환불)", "두 번째는 잠금 대기 후 남은 금액으로 재검사", 1],
+          ["결제사 호출 후 DB 기록 실패", "돈은 나갔는데 기록 없음", "트랜잭션 롤백 · PENDING 기록은 멱등 키로 재시도", 1],
+          ["결제사 응답 지연 5초", "DB 영향 없음", "주문 행 잠금 5초 유지", 1]
+        ]
+      },
+      "legend": "세 번째 행이 이 변경의 비용이에요. 결제사 타임아웃과 잠금 대기 상한은 이 PR에서 정하지 않았어요.",
+      "evidence": {"tests": ["serializes concurrent refunds on the same order", "passes the refund id as the idempotency key"], "revert": "findForUpdate를 일반 조회로 바꾸면 동시성 테스트 1건 실패"}
+    },
+    {
+      "kind": "data", "nodes": ["db"],
+      "title": "③ 마이그레이션: 환불 금액 컬럼 추가, 주문당 환불 1건 제약 삭제",
+      "badge": ["risk", "운영 데이터 백필 미검증"],
+      "why": "기존 환불 행은 전부 전액 환불이라 <code>amount</code>를 주문 총액으로 채운 뒤 NOT NULL로 바꿔요. 주문당 환불 1건 유니크 제약이 사라져, 이 제약에 기대던 다른 코드가 있으면 깨져요.",
+      "refs": ["migration"],
+      "table": {
+        "head": ["항목", "변경 전", "변경 후"],
+        "rows": [
+          ["<code>orders.refunded_total</code>", "없음", "BIGINT NOT NULL DEFAULT 0", 1],
+          ["<code>refunds.amount</code>", "없음", "BIGINT NOT NULL (기존 행은 주문 총액으로 백필)", 1],
+          ["<code>refunds(order_id)</code> 유니크", "있음", "삭제", 1],
+          ["기존 <code>orders.refunded_total</code> 값", "—", "0으로 시작 · <b>이미 환불된 주문도 0</b>", 1]
+        ]
+      },
+      "legend": "마지막 행: 백필이 refunds.amount만 채우고 orders.refunded_total은 채우지 않아요. 이미 전액 환불된 주문이 다시 환불 가능해 보일 수 있어요.",
+      "evidence": {"tests": ["migration up/down on an empty schema"], "revert": "기록 없음 · 운영 크기 데이터로는 돌려 보지 않음"}
+    },
+    {
+      "kind": "data", "nodes": ["ctrl"],
+      "title": "④ API 요청에 금액이 생기고 응답 모양이 바뀐다",
+      "badge": ["warn", "클라이언트 호환 확인 필요"],
+      "why": "요청의 <code>amount</code>는 선택이라 기존 클라이언트는 그대로 전액 환불돼요. 응답의 <code>refunded: boolean</code>은 사라져서, 이 필드를 읽는 클라이언트는 깨져요.",
+      "refs": ["dto"],
+      "table": {
+        "head": ["필드", "변경 전", "변경 후"],
+        "rows": [
+          ["요청 <code>amount</code>", "없음", "선택 · 정수", 0],
+          ["응답 <code>refunded</code>", "boolean", "<b>삭제</b>", 1],
+          ["응답 <code>refundId</code> · <code>refundedAmount</code> · <code>remainingAmount</code>", "없음", "추가", 1]
+        ]
+      },
+      "legend": "빨간 행 = 기존 클라이언트에 영향이 있는 변경.",
+      "evidence": {"tests": ["returns refund id and remaining amount"], "revert": "기록 없음"}
+    },
+    {
+      "kind": "surface", "nodes": ["authz", "ctrl"],
+      "title": "⑤ 판매자도 자기 주문을 환불할 수 있게 된다",
+      "badge": ["ok", "테스트로 잠김"],
+      "why": "전에는 관리자만 환불할 수 있었어요. 이제 판매자가 <b>자기 판매 주문</b>에 한해 환불할 수 있어요. <code>sellerId</code> 비교가 빠지면 모든 판매자가 모든 주문을 환불할 수 있게 되는 자리라 테스트로 잠갔어요.",
+      "refs": ["policy"],
+      "table": {
+        "head": ["요청자", "변경 전", "변경 후"],
+        "rows": [
+          ["ADMIN", "허용", "허용", 0],
+          ["SELLER · 자기 주문", "거부", "허용", 1],
+          ["SELLER · 남의 주문", "거부", "거부", 0],
+          ["BUYER", "거부", "거부", 0]
+        ]
+      },
+      "legend": "빨간 행 = 권한이 넓어진 곳.",
+      "evidence": {"tests": ["sellers can refund only their own orders", "buyers cannot refund"], "revert": "sellerId 비교를 지우면 1건 실패"}
+    },
+    {
+      "kind": "effect", "nodes": ["bus"],
+      "title": "⑥ order.refunded 이벤트에 금액이 실리고, 부분 환불마다 발행된다",
+      "badge": ["warn", "구독자 확인 필요"],
+      "why": "전에는 주문당 한 번(전액)만 발행됐어요. 이제 부분 환불마다 발행되고 <code>amount</code>·<code>isFull</code>이 붙어요. 「이벤트 = 주문 전체 환불」로 가정한 구독자(정산, 재고 복원)는 부분 환불에도 전체를 처리할 수 있어요.",
+      "refs": ["event"],
+      "table": {
+        "head": ["상황", "변경 전", "변경 후"],
+        "rows": [
+          ["전액 환불 1회", "1건 발행", "1건 (isFull=true)", 0],
+          ["부분 환불 2회로 전액", "발행 불가 (부분 환불 없음)", "2건 (isFull=false, true)", 1]
+        ]
+      },
+      "legend": "구독자 목록은 이 레포 밖이라 확인하지 못했어요.",
+      "evidence": {"tests": ["publishes one event per refund with amount"], "revert": "기록 없음"}
+    }
+  ],
+  "minor": [{"ref": "log", "text": "로그에 orderId·refundId 추가"}],
+  "footer": "예시 데이터예요. 실제 PR에는 실제 diff와 테스트에서 가져온 값만 넣고, 확인하지 못한 것은 배지와 범례에 그대로 적어요."
+}

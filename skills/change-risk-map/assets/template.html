@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --panel:#fff; --ink:#1b1f24; --sub:#5b6470; --line:#e3e6ea;
+    --add:#e6f6ea; --addInk:#1a7f37; --del:#fdecec; --delInk:#c62828;
+    --branch:#7b5cff; --data:#0a7cff; --life:#e8890c; --surface:#d6336c; --effect:#0f9d8a;
+    --chg:#fff4d6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Segoe UI",sans-serif}
+  header{padding:20px 28px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+  h1{margin:0 0 4px;font-size:19px}
+  .meta{color:var(--sub);font-size:12.5px}
+  .meta code{background:#eef0f3;padding:1px 5px;border-radius:4px}
+  main{max-width:1180px;margin:0 auto;padding:18px 24px 60px}
+  h2{font-size:15px;margin:26px 0 10px}
+  .hint{color:var(--sub);font-size:12.5px;margin:-4px 0 10px}
+  .map{display:grid;gap:14px}
+  .lane{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .lane h3{margin:0 0 8px;font-size:12px;color:var(--sub);font-weight:600}
+  .node{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px;cursor:pointer;background:#fff;transition:.12s}
+  .node .n{font-weight:600;font-size:13px;word-break:break-all}
+  .node .f{font-size:11px;color:var(--sub);word-break:break-all}
+  .node.changed{background:var(--chg);border-color:#f0c64a}
+  .node .dots{margin-top:4px;display:flex;gap:4px}
+  .dot{width:9px;height:9px;border-radius:50%}
+  .node.active{outline:2px solid var(--ink)}
+  .node.dim{opacity:.35}
+  .flow{grid-column:1/-1;font-size:12px;color:var(--sub);text-align:center;margin-top:-4px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;font-size:12.5px;cursor:pointer}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .chip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+  .card{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--sub);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+  .card.hide{display:none}
+  .card .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .kind{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:5px;color:#fff}
+  .card h4{margin:0;font-size:14.5px}
+  .badge{font-size:11px;padding:2px 7px;border-radius:5px;border:1px solid}
+  .b-ok{color:var(--addInk);border-color:#9fd8ae;background:var(--add)}
+  .b-warn{color:#9a5b00;border-color:#f3cf8a;background:#fff6e5}
+  .b-risk{color:var(--delInk);border-color:#f2a7a7;background:var(--del)}
+  .why{margin:8px 0 10px;color:#333}
+  table{border-collapse:collapse;width:100%;font-size:12.5px}
+  th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+  th{background:#f3f4f6;font-weight:600}
+  tr.changed td{background:var(--del)}
+  tr.changed td.after{background:var(--add)}
+  td.after{font-weight:600}
+  .legend{font-size:11.5px;color:var(--sub);margin-top:4px}
+  .evi{margin-top:10px;font-size:12.5px;border-top:1px dashed var(--line);padding-top:8px}
+  .evi b{color:var(--sub);font-weight:600}
+  .evi ul{margin:4px 0 0;padding-left:18px}
+  .ref{display:inline-flex;align-items:center;gap:4px;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#eef0f3;border-radius:5px;padding:1px 6px;cursor:pointer;color:#24292f;text-decoration:none;border:1px solid transparent}
+  .ref:hover{border-color:#9aa4b1;background:#e4e8ed}
+  .pop{position:fixed;z-index:50;display:none;max-width:640px;background:#0d1117;color:#e6edf3;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.25);font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow:hidden}
+  .pop .ph{padding:6px 10px;background:#161b22;color:#8b949e;font-size:11.5px;display:flex;justify-content:space-between;gap:12px}
+  .pop pre{margin:0;padding:8px 0;white-space:pre;overflow:auto;max-height:340px}
+  .pop .l{display:block;padding:0 10px}
+  .pop .l.a{background:rgba(46,160,67,.18)}
+  .pop .l.d{background:rgba(248,81,73,.18)}
+  .pop .l.h{background:rgba(187,128,9,.22)}
+  .pin{font-size:11px;color:var(--sub)}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  summary{cursor:pointer;font-weight:600}
+  .foot{margin-top:24px;font-size:12px;color:var(--sub)}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div class="meta"><span id="subtitle"></span> · <span class="pin">코드 참조에 마우스를 올리면 diff, 클릭하면 커밋에 고정된 원본으로 이동</span></div>
+</header>
+<main>
+<h2>1. 어디가 바뀌었나</h2>
+<p class="hint">노란 상자가 바뀐 곳이에요. 상자를 누르면 그 상자에 걸린 카드만 남아요(다시 누르면 전체).</p>
+<div class="map" id="map"></div>
+
+<h2>2. 꼭 봐야 할 변경</h2>
+<p class="hint">분기·데이터 계약·생명주기·보안 표면·바깥 호출 변경만 카드로 만들었어요. 나머지는 맨 아래에 접어 뒀어요.</p>
+<div class="chips" id="chips"></div>
+<div id="cards"></div>
+
+<h2>3. 그 밖의 변경 (접음)</h2>
+<details><summary id="minorSum"></summary><ul id="minor"></ul></details>
+<p class="foot" id="foot"></p>
+</main>
+<div class="pop" id="pop"><div class="ph"><span id="popT"></span><span>클릭 → 원본</span></div><pre id="popB"></pre></div>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+const KINDS = {
+  branch:{label:'분기', color:'var(--branch)'},
+  data:{label:'데이터 계약', color:'var(--data)'},
+  life:{label:'생명주기', color:'var(--life)'},
+  surface:{label:'보안 표면', color:'var(--surface)'},
+  effect:{label:'바깥 호출', color:'var(--effect)'},
+};
+const BADGE = {ok:'b-ok', warn:'b-warn', risk:'b-risk'};
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const link = (path,line) => `${D.meta.repoUrl}/blob/${D.meta.sha}/${path}#L${line}`;
+
+document.title = D.meta.title;
+document.getElementById('title').textContent = D.meta.title;
+document.getElementById('subtitle').innerHTML = D.meta.subtitle;
+document.getElementById('foot').innerHTML = D.footer || '';
+
+// 지도
+const map = document.getElementById('map');
+map.style.gridTemplateColumns = `repeat(${D.lanes.length},1fr)`;
+map.innerHTML = D.lanes.map(l => `<div class="lane"><h3>${esc(l.title)}</h3>${l.nodes.map(n =>
+  `<div class="node${n.changed?' changed':''}" data-node="${esc(n.id)}"><div class="n">${esc(n.name)}</div><div class="f">${esc(n.file||'')}</div><div class="dots"></div></div>`).join('')}</div>`).join('')
+  + (D.flow ? `<div class="flow">${esc(D.flow)}</div>` : '');
+
+// 카드
+const refHtml = k => { const s=D.snips[k]; return `<a class="ref" data-snip="${esc(k)}" href="${link(s.path,s.line)}" target="_blank" rel="noopener">${esc(s.path.split('/').pop())}:${s.line}</a>`; };
+const tableHtml = t => {
+  const rows = t.rows.map(r => { const ch=r[r.length-1]; const cells=r.slice(0,-1);
+    return `<tr class="${ch?'changed':''}">${cells.map((c,i)=>`<td class="${i===cells.length-1?'after':''}">${c}</td>`).join('')}</tr>`; }).join('');
+  return `<table><tr>${t.head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows}</table>`;
+};
+document.getElementById('cards').innerHTML = D.cards.map((c,i) => { const k=KINDS[c.kind]; return `
+<section class="card" data-kind="${c.kind}" data-nodes="${c.nodes.join(' ')}" style="border-left-color:${k.color}">
+  <div class="top"><span class="kind" style="background:${k.color}">${k.label}</span><h4>${esc(c.title)}</h4><span class="badge ${BADGE[c.badge[0]]}">${esc(c.badge[1])}</span></div>
+  <div class="why">${c.why}</div>
+  <div>${c.refs.map(refHtml).join(' ')}</div>
+  ${c.table ? `<div style="margin-top:10px">${tableHtml(c.table)}</div>` : ''}
+  ${c.legend ? `<div class="legend">${c.legend}</div>` : ''}
+  <div class="evi"><b>이 변경을 잡는 테스트</b>${c.evidence.tests.length ? `<ul>${c.evidence.tests.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>` : ' · 없음'}<br><b>되돌림 확인</b> · ${esc(c.evidence.revert)}</div>
+</section>`; }).join('');
+
+document.querySelectorAll('.node').forEach(n => {
+  const kinds=[...new Set(D.cards.filter(c=>c.nodes.includes(n.dataset.node)).map(c=>c.kind))];
+  n.querySelector('.dots').innerHTML = kinds.map(k=>`<span class="dot" title="${KINDS[k].label}" style="background:${KINDS[k].color}"></span>`).join('');
+});
+
+// 접은 변경
+const minor = D.minor || [];
+document.getElementById('minorSum').textContent = `위험도가 낮은 변경 ${minor.length}건`;
+document.getElementById('minor').innerHTML = minor.map(m => `<li>${m.ref ? refHtml(m.ref)+' ' : ''}${m.text}</li>`).join('');
+
+// 필터
+let kindOn=null, nodeOn=null;
+const usedKinds = Object.keys(KINDS).filter(k => D.cards.some(c=>c.kind===k));
+const chips = document.getElementById('chips');
+chips.innerHTML = `<span class="chip on" data-k="">전체 ${D.cards.length}</span>` + usedKinds.map(k =>
+  `<span class="chip" data-k="${k}"><i style="background:${KINDS[k].color}"></i>${KINDS[k].label} ${D.cards.filter(c=>c.kind===k).length}</span>`).join('');
+function apply(){
+  document.querySelectorAll('.card').forEach(el => {
+    const okK=!kindOn||el.dataset.kind===kindOn, okN=!nodeOn||el.dataset.nodes.split(' ').includes(nodeOn);
+    el.classList.toggle('hide', !(okK&&okN)); });
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', (c.dataset.k||null)===kindOn));
+  document.querySelectorAll('.node').forEach(n => { n.classList.toggle('active', n.dataset.node===nodeOn); n.classList.toggle('dim', !!nodeOn && n.dataset.node!==nodeOn); });
+}
+chips.addEventListener('click', e => { const c=e.target.closest('.chip'); if(!c) return; kindOn=c.dataset.k||null; apply(); });
+map.addEventListener('click', e => { const n=e.target.closest('.node'); if(!n) return; nodeOn = nodeOn===n.dataset.node ? null : n.dataset.node; apply(); });
+
+// 호버 팝오버: 접두어 + 추가, - 삭제, ! 핵심 줄, 공백 문맥
+const pop=document.getElementById('pop'), popT=document.getElementById('popT'), popB=document.getElementById('popB');
+document.addEventListener('mouseover', e => {
+  const r=e.target.closest('.ref'); if(!r) return; const s=D.snips[r.dataset.snip]; if(!s) return;
+  popT.textContent = s.title;
+  popB.innerHTML = s.body.split('\n').map(l => { const p=l[0]; const cls=p==='+'?'a':p==='-'?'d':p==='!'?'h':''; const t=p==='!'?' '+l.slice(1):l; return `<span class="l ${cls}">${esc(t)||' '}</span>`; }).join('');
+  pop.style.display='block';
+  const b=r.getBoundingClientRect(), w=Math.min(640, window.innerWidth-24);
+  let x=Math.min(b.left, window.innerWidth-w-12), y=b.bottom+8; const h=pop.offsetHeight;
+  if (y+h > window.innerHeight-8) y=Math.max(8, b.top-h-8);
+  pop.style.left=x+'px'; pop.style.top=y+'px';
+});
+document.addEventListener('mouseout', e => { if (e.target.closest('.ref') && !e.relatedTarget?.closest?.('.ref')) pop.style.display='none'; });
+</script>
+</body>
+</html>

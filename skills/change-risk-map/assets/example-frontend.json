@@ -1,0 +1,144 @@
+{
+  "meta": {
+    "title": "#317 결제 화면 쿠폰 개편 — 위험 변경 지도 (프론트엔드 예시)",
+    "subtitle": "head <code>4b8e2f9c1d3a5e7f9b0c2d4e6f8a1b3c5d7e9f0a</code> · base <code>main</code> · 프로덕션 파일 5개(+121 −44) · 테스트 3개(+210)",
+    "repoUrl": "https://github.com/example/shop-web",
+    "sha": "4b8e2f9c1d3a5e7f9b0c2d4e6f8a1b3c5d7e9f0a"
+  },
+  "lanes": [
+    {"title": "화면", "nodes": [
+      {"id": "page", "name": "CheckoutPage", "file": "src/checkout/CheckoutPage.tsx", "changed": true},
+      {"id": "banner", "name": "CouponNotice", "file": "src/checkout/CouponNotice.tsx", "changed": true}
+    ]},
+    {"title": "상태 · 로직", "nodes": [
+      {"id": "rule", "name": "canApplyCoupon", "file": "src/coupon/rules.ts", "changed": true},
+      {"id": "query", "name": "useCouponList (캐시)", "file": "src/coupon/useCouponList.ts", "changed": true}
+    ]},
+    {"title": "API", "nodes": [
+      {"id": "client", "name": "applyCoupon", "file": "src/api/coupon.ts", "changed": true}
+    ]},
+    {"title": "바깥", "nodes": [
+      {"id": "analytics", "name": "analytics.track", "file": "src/lib/analytics.ts", "changed": false},
+      {"id": "server", "name": "POST /v2/coupons/apply", "file": "서버 · 이 PR 밖", "changed": false}
+    ]}
+  ],
+  "flow": "CheckoutPage → canApplyCoupon → applyCoupon → 서버 | useCouponList 캐시 · analytics",
+  "snips": {
+    "rule": {
+      "path": "src/coupon/rules.ts", "line": 14, "title": "rules.ts:14 — 적용 가능 판정",
+      "body": " export function canApplyCoupon(cart: Cart, coupon: Coupon): boolean {\n-  return cart.total >= coupon.minAmount;\n!  if (cart.items.some((i) => i.kind === 'gift-card')) return false;\n!  if (coupon.expiresAt && coupon.expiresAt <= now()) return false;\n!  return cart.total - cart.discount >= coupon.minAmount;\n }"
+    },
+    "body": {
+      "path": "src/api/coupon.ts", "line": 22, "title": "coupon.ts:22 — 요청 본문과 응답 타입",
+      "body": " export async function applyCoupon(code: string, cartId: string) {\n   const res = await http.post('/v2/coupons/apply', {\n-    code,\n!    couponCode: code,\n!    cartId,\n   });\n-  return res.data as { ok: boolean };\n!  return res.data as { applied: boolean; discount: number; reason?: 'EXPIRED' | 'MIN_AMOUNT' | 'GIFT_CARD' };\n }"
+    },
+    "query": {
+      "path": "src/coupon/useCouponList.ts", "line": 9, "title": "useCouponList.ts:9 — 캐시 키",
+      "body": " export function useCouponList(cartId: string) {\n   return useQuery({\n-    queryKey: ['coupons'],\n!    queryKey: ['coupons', cartId],\n     queryFn: () => fetchCoupons(cartId),\n!    staleTime: 30_000,\n   });"
+    },
+    "notice": {
+      "path": "src/checkout/CouponNotice.tsx", "line": 18, "title": "CouponNotice.tsx:18 — 서버 문구 표시",
+      "body": "-  return <p className=\"notice\">{t(`coupon.reason.${reason}`)}</p>;\n!  return <p className=\"notice\" dangerouslySetInnerHTML={{ __html: serverMessage }} />;"
+    },
+    "track": {
+      "path": "src/checkout/CheckoutPage.tsx", "line": 57, "title": "CheckoutPage.tsx:57 — 분석 이벤트",
+      "body": "-  const onApply = async () => {\n-    const r = await applyCoupon(code, cart.id);\n-    if (r.ok) analytics.track('coupon_applied', { code });\n+  useEffect(() => {\n!    if (result?.applied) analytics.track('coupon_applied', { code, discount: result.discount });\n!  }, [result]);"
+    },
+    "rename": {
+      "path": "src/checkout/CheckoutPage.tsx", "line": 12, "title": "CheckoutPage.tsx:12",
+      "body": "-import { Btn } from '../ui/Btn';\n+import { Button } from '../ui/Button';"
+    }
+  },
+  "cards": [
+    {
+      "kind": "branch", "nodes": ["rule", "page"],
+      "title": "① 쿠폰 적용 조건에 상품권·만료·할인 후 금액이 추가된다",
+      "badge": ["ok", "테스트로 잠김"],
+      "why": "전에는 장바구니 총액만 봤어요. 이제 상품권이 있거나 쿠폰이 만료됐으면 거부하고, 최소 금액은 <b>다른 할인을 뺀 금액</b>으로 비교해요.",
+      "refs": ["rule"],
+      "table": {
+        "head": ["장바구니 · 쿠폰", "변경 전", "변경 후"],
+        "rows": [
+          ["총액 30,000 · 최소 20,000 · 할인 없음", "적용", "적용", 0],
+          ["총액 30,000 · 할인 15,000 · 최소 20,000", "적용", "거부 (할인 후 15,000)", 1],
+          ["상품권 포함", "적용", "거부", 1],
+          ["만료 시각 = 지금", "적용", "거부 (경계 포함)", 1],
+          ["총액 10,000 · 최소 20,000", "거부", "거부", 0]
+        ]
+      },
+      "legend": "빨간 행 = 결과가 바뀐 경우. 만료 경계는 <code>&lt;=</code>라 「지금과 같은 시각」도 만료예요.",
+      "evidence": {"tests": ["rejects when the discounted total is below the minimum", "rejects carts with gift cards", "treats expiresAt equal to now as expired"], "revert": "할인 차감을 되돌리면 1건, 경계를 <로 바꾸면 1건 실패"}
+    },
+    {
+      "kind": "data", "nodes": ["client", "server"],
+      "title": "② 쿠폰 적용 요청 키와 응답 타입이 바뀐다",
+      "badge": ["warn", "서버 배포 순서 확인 필요"],
+      "why": "요청 키 <code>code</code>가 <code>couponCode</code>로 바뀌고 <code>cartId</code>가 추가됐어요. 응답은 <code>ok</code> 대신 <code>applied</code>·<code>discount</code>·<code>reason</code>을 읽어요. 서버가 새 계약을 먼저 배포해야 해요.",
+      "refs": ["body"],
+      "table": {
+        "head": ["항목", "변경 전", "변경 후"],
+        "rows": [
+          ["요청 쿠폰 키", "<code>code</code>", "<code>couponCode</code>", 1],
+          ["요청 장바구니", "없음", "<code>cartId</code>", 1],
+          ["응답 성공 여부", "<code>ok</code>", "<code>applied</code>", 1],
+          ["응답 실패 사유", "없음", "<code>reason</code> 3종", 1]
+        ]
+      },
+      "legend": "서버 계약은 이 레포 밖이라 확인하지 못했어요. 목 서버 기준 테스트만 있어요.",
+      "evidence": {"tests": ["sends couponCode and cartId"], "revert": "기록 없음"}
+    },
+    {
+      "kind": "life", "nodes": ["query", "page"],
+      "title": "③ 쿠폰 목록 캐시가 장바구니별로 나뉘고 30초 동안 재사용된다",
+      "badge": ["ok", "테스트로 잠김"],
+      "why": "전에는 캐시 키가 하나라 장바구니를 바꿔도 이전 장바구니의 쿠폰 목록이 보였어요. 이제 장바구니마다 따로 캐시하고, 30초 안에는 다시 불러오지 않아요.",
+      "refs": ["query"],
+      "table": {
+        "head": ["상황", "변경 전", "변경 후"],
+        "rows": [
+          ["장바구니 A → B 전환", "A의 목록이 보임", "B 목록을 새로 불러옴", 1],
+          ["같은 장바구니로 10초 뒤 재진입", "새로 불러옴", "캐시 사용 (요청 없음)", 1],
+          ["쿠폰 사용 직후 목록", "새로 불러옴", "<b>30초 동안 사용한 쿠폰이 남아 보일 수 있음</b>", 1]
+        ]
+      },
+      "legend": "세 번째 행이 이 변경의 비용이에요. 쿠폰 적용 후 캐시를 무효화하는 코드는 이 PR에 없어요.",
+      "evidence": {"tests": ["keeps a separate coupon list per cart"], "revert": "키에서 cartId를 빼면 1건 실패"}
+    },
+    {
+      "kind": "surface", "nodes": ["banner", "server"],
+      "title": "④ 서버 문구를 HTML로 그대로 넣는다 (XSS 표면)",
+      "badge": ["risk", "서버 문구 이스케이프 미확인"],
+      "why": "전에는 실패 사유 코드를 번역 키로 바꿔 텍스트로 보여 줬어요. 이제 서버가 준 문구를 <code>dangerouslySetInnerHTML</code>로 넣어요. 서버 문구에 사용자 입력(쿠폰 이름 등)이 섞이면 스크립트가 실행될 수 있어요.",
+      "refs": ["notice"],
+      "table": {
+        "head": ["서버 문구", "변경 전", "변경 후"],
+        "rows": [
+          ["<code>쿠폰이 만료됐어요</code>", "번역 문구 표시", "그대로 표시", 0],
+          ["<code>&lt;b&gt;굵게&lt;/b&gt;</code>", "번역 문구 표시", "굵게 렌더링", 1],
+          ["<code>&lt;img src=x onerror=…&gt;</code>", "번역 문구 표시", "<b>스크립트 실행</b>", 1]
+        ]
+      },
+      "legend": "서버가 문구를 이스케이프하는지 확인하지 못했어요. 확인 전이면 텍스트로 되돌리는 게 안전해요.",
+      "evidence": {"tests": [], "revert": "테스트 없음"}
+    },
+    {
+      "kind": "effect", "nodes": ["analytics", "page"],
+      "title": "⑤ coupon_applied 이벤트가 응답 상태 변화마다 발행된다",
+      "badge": ["warn", "중복 발행 가능"],
+      "why": "전에는 적용 버튼을 누른 그 호출에서 한 번만 보냈어요. 이제 <code>result</code>가 바뀔 때마다 <code>useEffect</code>에서 보내서, 같은 결과로 다시 그려지거나 개발 모드 이중 실행에서 중복될 수 있어요. 속성에 <code>discount</code>도 추가됐어요.",
+      "refs": ["track"],
+      "table": {
+        "head": ["상황", "변경 전", "변경 후"],
+        "rows": [
+          ["적용 1회 성공", "1건", "1건", 0],
+          ["적용 후 다른 상태 변경으로 result 객체가 새로 만들어짐", "0건", "<b>추가 1건</b>", 1],
+          ["개발 모드 StrictMode", "1건", "2건", 1]
+        ]
+      },
+      "legend": "분석 대시보드의 쿠폰 적용 수가 늘어 보일 수 있어요.",
+      "evidence": {"tests": ["tracks coupon_applied with discount"], "revert": "기록 없음 · 중복 발행 케이스는 테스트 없음"}
+    }
+  ],
+  "minor": [{"ref": "rename", "text": "버튼 컴포넌트 이름 변경 (Btn → Button)"}],
+  "footer": "예시 데이터예요. 실제 PR에는 실제 diff와 테스트에서 가져온 값만 넣고, 확인하지 못한 것은 배지와 범례에 그대로 적어요."
+}
