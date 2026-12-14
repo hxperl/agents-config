@@ -439,7 +439,7 @@ pause, resume, correction, or recovery message sent to an interactive worker.
    on `1.4.218`+ use `worker-start` for approved claude, codex and antigravity
    workers. OpenCode remains prohibited. Only below `1.4.217` does codex need
    the low-level `terminal create` + `dispatch --inject` path. After a Codex
-   `worker-start`, read the screen for its update menu (enaible/AGENTS.md).
+   `worker-start`, read the screen for its update menu (see the project’s AGENTS.md).
 2. Wait until each terminal is ready before injection — by reading its screen
    for the composer, not with `terminal wait --for tui-idle`, which times out
    on a ready codex TUI.

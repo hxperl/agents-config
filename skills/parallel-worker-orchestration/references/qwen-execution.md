@@ -60,7 +60,7 @@ still supervises the run and verifies the dedicated master's final artifact.
 
 ### Turn thinking off — it buys nothing on the work Qwen is given
 
-> **2026-12-07 (gateway notice 12-05, Sam):** the name `qwen3.8-27b` is retired and now returns 404.
+> **2026-12-07 (gateway notice 12-05):** the name `qwen3.8-27b` is retired and now returns 404.
 > Use `qwen-optimal` (currently Qwen4-35B-A3B, follows future upgrades) or pin `qwen4-35b-a3b`.
 > Everything below in this section and the 2026-09 measurements were taken on the old
 > `qwen3.8-27b` checkpoint: re-measure the thinking switch and timings on Qwen4 before relying on them.

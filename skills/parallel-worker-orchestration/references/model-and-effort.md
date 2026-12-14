@@ -42,7 +42,7 @@ On Orca `1.4.218`+ use `worker-start` only for approved claude, codex and antigr
 
 - **Codex:** after `worker-start`, read the screen. If the "Update available"
   menu is up, pick Skip (Down, Enter) and send the brief with
-  `orca terminal send --enter` (enaible/AGENTS.md). `worker-start` can return
+  `orca terminal send --enter` (see the project’s AGENTS.md). `worker-start` can return
   `ok: true` with `state: failed`. Read `result.state`; never retry in a loop.
 - **Antigravity:** `turnStart` was not reported in the 2026-10-19 receipt. Prove
   startup by reading the worker's output, as `supervision.md` requires.

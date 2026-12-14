@@ -12,7 +12,7 @@ description: 오늘 할 일을 팀 Daily Plan 형태(프로젝트 > 작업 > 세
 
 ```
 [Daily Plan]
-- [Synapse]
+- [프로젝트 A]
   - SAMS v2 작업
     - testcases 탭
   - Gemini live 연동 수정
