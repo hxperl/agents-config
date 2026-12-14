@@ -1,29 +1,60 @@
 #!/usr/bin/env python3
-"""Pixel-compare two screenshot sets from browser_check.cjs (needs Pillow, not stdlib).
+"""Compare screenshots from browser_check.cjs with Pillow.
 
     python3 pixel_diff.py <dir> <old-prefix> <new-prefix>
 
-Prints a markdown table row per step: name | size | differing pixels. Exit 1 if any differ.
+Exit 1 for missing captures, missing pairs or any pixel difference.
 """
-import glob
-import os
+import argparse
+from pathlib import Path
 import sys
 
 from PIL import Image, ImageChops
 
-folder, old_prefix, new_prefix = sys.argv[1:4]
-bad = False
-print("| screenshot | size | differing pixels |")
-print("| --- | --- | --- |")
-for old in sorted(glob.glob(os.path.join(folder, old_prefix + "-*.png"))):
-    name = os.path.basename(old)[len(old_prefix) + 1:]
-    new = os.path.join(folder, f"{new_prefix}-{name}")
-    a, b = Image.open(old).convert("RGB"), Image.open(new).convert("RGB")
-    if a.size != b.size:
-        print(f"| {name} | {a.size} vs {b.size} | size differs |")
-        bad = True
-        continue
-    count = sum(1 for pixel in ImageChops.difference(a, b).getdata() if pixel != (0, 0, 0))
-    bad |= count > 0
-    print(f"| {name} | {a.size[0]}x{a.size[1]} | {count} |")
-sys.exit(1 if bad else 0)
+
+def captures(folder, prefix):
+    marker = f"{prefix}-"
+    return {file.name[len(marker):]: file for file in folder.iterdir()
+            if file.name.startswith(marker) and file.suffix == ".png" and file.is_file()}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("old_prefix")
+    parser.add_argument("new_prefix")
+    args = parser.parse_args()
+    if not args.folder.is_dir():
+        parser.error("shot directory does not exist")
+
+    before = captures(args.folder, args.old_prefix)
+    after = captures(args.folder, args.new_prefix)
+    if not before and not after:
+        print("no screenshots found for either prefix", file=sys.stderr)
+        return 1
+
+    bad = False
+    print("| screenshot | size | differing pixels |")
+    print("| --- | --- | --- |")
+    for name in sorted(before.keys() | after.keys()):
+        if name not in before or name not in after:
+            missing = args.old_prefix if name not in before else args.new_prefix
+            print(f"| {name} | — | missing capture for {missing} |")
+            bad = True
+            continue
+        with Image.open(before[name]) as first, Image.open(after[name]) as second:
+            a, b = first.convert("RGB"), second.convert("RGB")
+        if a.size != b.size:
+            print(f"| {name} | {a.size} vs {b.size} | size differs |")
+            bad = True
+            continue
+        red, green, blue = ImageChops.difference(a, b).split()
+        changed = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+        count = a.width * a.height - changed.histogram()[0]
+        bad |= count > 0
+        print(f"| {name} | {a.width}x{a.height} | {count} |")
+    return int(bad)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

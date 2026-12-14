@@ -1,31 +1,56 @@
 #!/usr/bin/env bash
-# Throwaway PostgreSQL cluster on a private Unix socket (no TCP listener), for applying
-# migrations to an empty database and extracting the catalog.
-#
-#   fresh_pg.sh start <workdir> [port]   # initdb + start; prints the PG* exports to use
-#   fresh_pg.sh stop  <workdir>
-#
-# Never touches a server already running on the host: the cluster lives in <workdir>/cluster,
-# listens only on <workdir>/socket, and uses trust auth for the local OS user.
+# fresh_pg.sh start <workdir> [port]  # print shell exports for the isolated DB
+# fresh_pg.sh stop <workdir>
 set -euo pipefail
+
 command=${1:?start|stop}
-root=$(cd "${2:?workdir}" && pwd)
+root=${2:?workdir}
 port=${3:-55432}
-cluster="$root/cluster"
-socket="$root/socket"
 case "$command" in
   start)
-    if [ -e "$cluster" ]; then echo "refusing: $cluster exists (use a new workdir)" >&2; exit 1; fi
-    mkdir -p "$socket"; chmod 700 "$socket"
-    initdb -D "$cluster" -U postgres --encoding=UTF8 --locale=C --auth=trust > "$root/initdb.log" 2>&1
-    pg_ctl -D "$cluster" -l "$root/postgres.log" -w start \
-      -o "-c listen_addresses='' -c unix_socket_directories='$socket' -p $port" > /dev/null
-    psql -X -q -h "$socket" -p "$port" -U postgres -d postgres -c "create database erd_schema" > /dev/null
-    echo "export PGHOST='$socket' PGPORT=$port PGUSER=postgres PGDATABASE=erd_schema"
+    if [[ ! $port =~ ^[1-9][0-9]{0,4}$ ]] || (( port > 65535 || port == 5432 )); then
+      echo "use a valid non-default PostgreSQL port; port 5432 is refused" >&2
+      exit 2
+    fi
+    mkdir -p -- "$root"
+    cd -- "$root"
+    # mkdir claims the cluster before anything can overwrite existing cluster files.
+    mkdir cluster
+    socket=
+    cleanup() {
+      if pg_ctl -D cluster status >/dev/null 2>&1; then
+        pg_ctl -D cluster -m fast -w stop >/dev/null || return
+      fi
+      if [[ -n "$socket" ]]; then rmdir -- "$socket"; fi
+      rm -rf -- cluster
+      rm -f -- socket-dir
+    }
+    trap cleanup EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    # A short, owner-only path also works when the checkout is deeply nested.
+    socket=$(mktemp -d /tmp/erd-pg.XXXXXXXX)
+    printf '%s\n' "$socket" > socket-dir
+    initdb -D cluster -U postgres --encoding=UTF8 --locale=C --auth=trust > initdb.log 2>&1
+    pg_ctl -D cluster -l postgres.log -w start \
+      -o "-c listen_addresses='' -c unix_socket_directories=$socket -c unix_socket_permissions=0700 -p $port" > /dev/null
+    unset PGHOSTADDR PGSERVICE PGOPTIONS
+    psql -X -w -q -v ON_ERROR_STOP=1 -h "$socket" -p "$port" -U postgres -d postgres \
+      -c 'create database erd_schema' > /dev/null
+    trap - EXIT INT TERM
+    printf 'unset PGHOSTADDR PGSERVICE PGOPTIONS\nexport PGHOST=%q PGPORT=%q PGUSER=postgres PGDATABASE=erd_schema\n' "$socket" "$port"
     ;;
   stop)
-    pg_ctl -D "$cluster" -m fast -w stop > /dev/null
-    echo "stopped $cluster"
+    cd -- "$root"
+    socket=$(cat socket-dir)
+    if [[ ! $socket =~ ^/tmp/erd-pg\.[a-zA-Z0-9]{8}$ ]]; then
+      echo "unexpected socket directory in socket-dir" >&2
+      exit 2
+    fi
+    pg_ctl -D cluster -m fast -w stop > /dev/null
+    rmdir -- "$socket"
+    rm -- socket-dir
+    echo "stopped the isolated cluster"
     ;;
   *) echo "usage: fresh_pg.sh start|stop <workdir> [port]" >&2; exit 2 ;;
 esac

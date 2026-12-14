@@ -26,3 +26,4 @@ create table order_items (
   primary key (order_id, product_id)
 );
 create table schema_migrations (version text primary key, applied_at timestamptz not null default now());
+insert into schema_migrations (version) values ('001_init.sql');

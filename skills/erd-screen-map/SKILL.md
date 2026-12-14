@@ -6,30 +6,39 @@ description: 앱 화면 → API → DB 테이블을 이어서 보는 로컬 HTML
 # 화면과 이어서 보는 DB 지도(ERD)
 
 사람이 앱 화면에서 출발해 "이 화면이 어느 API로 어느 테이블을 읽고 쓰는지"를 따라가게 하는 단일 HTML.
-렌더러는 이 스킬에 들어 있다(`assets/template.html`). 프로젝트마다 바뀌는 것은 두 JSON뿐이다.
+이 스킬의 렌더러(`assets/template.html`)에 프로젝트의 스키마와 매핑 JSON을 넣어 생성한다.
 
 프로젝트별 메모(`references/example-*.md`)가 이 폴더에 있으면 그 프로젝트 작업 전에 먼저 읽는다.
 
 ## 빠른 경로
 
+가상 쇼핑몰 예제는 아래 명령으로 빈 DB부터 HTML까지 만들 수 있다. 로컬에 Python 3과 PostgreSQL 실행 파일
+(`initdb`, `pg_ctl`, `psql`)이 필요하다. Claude 전용 경로에 설치했다면 `SKILL` 환경 변수에 그 경로를 넣는다.
+
 ```sh
-SKILL=<이 스킬 폴더>; OUT=<결과 폴더, 예: docs/erd-<MMDD>>
-# 1) 빈 DB에 마이그레이션 전체 적용 (아래 "스키마 추출" 참고)
-eval "$($SKILL/scripts/fresh_pg.sh start $OUT/.pg)"   # 새 클러스터, 전용 Unix 소켓
-#    ... 프로젝트의 마이그레이션 도구로 $PGDATABASE에 적용 ...
-# 2) 카탈로그 추출
-python3 -I $SKILL/scripts/extract_schema.py --out $OUT/schema.json \
-  --migrations-table <추적 테이블> --backend-commit <sha> --app-commit <sha>
-$SKILL/scripts/fresh_pg.sh stop $OUT/.pg
-# 3) mapping.json 작성 (references/mapping-format.md, 예시 assets/example/mapping.json)
-# 4) 검사 후 생성
-python3 -I $SKILL/scripts/build.py --check --schema $OUT/schema.json --mapping $OUT/mapping.json \
-  --repo-root app=<앱 저장소> --repo-root backend=<백엔드 저장소>
-python3 -I $SKILL/scripts/build.py --schema $OUT/schema.json --mapping $OUT/mapping.json --out $OUT/index.html
+(
+  set -e
+  SKILL="${SKILL:-$HOME/.agents/skills/erd-screen-map}"
+  OUT=$(mktemp -d)
+  PG_EXPORTS=$("$SKILL/scripts/fresh_pg.sh" start "$OUT/.pg")
+  eval "$PG_EXPORTS"
+  trap '"$SKILL/scripts/fresh_pg.sh" stop "$OUT/.pg"' EXIT
+
+  for migration in "$SKILL"/assets/example/migrations/*.sql; do
+    psql -X -w -v ON_ERROR_STOP=1 -f "$migration"
+  done
+  python3 -I "$SKILL/scripts/extract_schema.py" --out "$OUT/schema.json" \
+    --host "$PGHOST" --port "$PGPORT" --user "$PGUSER" --dbname "$PGDATABASE" \
+    --migrations-table public.schema_migrations
+  python3 -I "$SKILL/scripts/build.py" --schema "$OUT/schema.json" \
+    --mapping "$SKILL/assets/example/mapping.json" --out "$OUT/index.html"
+)
 ```
 
-`build.py`는 표준 라이브러리만 쓴다. 참조가 틀리면(없는 테이블·화면·도메인, 근거 없는 연결, 범위 밖 줄) 아무것도
-쓰지 않고 오류를 낸다.
+빌더가 출력한 경로의 `index.html`을 브라우저로 연다. 프로젝트 작업에서는 예제 SQL 대신 해당 프로젝트의 마이그레이션을
+실행하고, 실제로 존재하는 추적 테이블을 지정한다. `mapping.json`은 [매핑 형식](references/mapping-format.md)대로
+작성한 뒤 `build.py --check --repo-root app=… --repo-root backend=…`로 참조를 점검한다. 예제의 file:line은
+가상 앱과 백엔드의 경로다.
 
 ## 템플릿 규칙
 
@@ -70,12 +79,17 @@ python3 -I $SKILL/scripts/build.py --schema $OUT/schema.json --mapping $OUT/mapp
   fixture·setup 스크립트)을 그대로 따르는 것이다. 테스트가 미리 만드는 역할·확장·외부 스키마 스텁(예: 인증
   사용자 테이블)도 같이 만든다.
   - 순수 SQL 마이그레이션 폴더: 파일 이름 순서로 `psql -v ON_ERROR_STOP=1 -f`.
-  - Alembic `alembic upgrade head`, Prisma `prisma migrate deploy`, Rails `bin/rails db:migrate`, Django `manage.py migrate`,
-    Flyway·Liquibase·Knex 등도 같다: 접속 정보만 빈 DB로 돌려 적용한 뒤 같은 추출을 한다.
+  - Alembic `alembic upgrade head`, Prisma `prisma migrate deploy`, Rails `bin/rails db:migrate`, Django `manage.py migrate`
+    등은 프로젝트 설정에서 러너의 DB 접속을 빈 DB로 바꾼 뒤 실행한다. PostgreSQL 드라이버가 PG 환경 변수를 사용하면
+    도우미가 출력한 `PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE`를 전달한다. URL이 필요한 러너에는 해당 도구의
+    Unix 소켓 표기나 별도의 격리 컨테이너 포트를 사용한다. 실행 직전에 러너의 최종 접속 설정을 확인한다.
 - 마이그레이션 추적 테이블은 테스트용 스텁이 아니라 **실제 배포 적용 스크립트·도구가 만드는 DDL**로 만든다(칸이 다르면
   실제 DB와 어긋난다).
-- 로컬 DB는 `scripts/fresh_pg.sh`(새 클러스터, 전용 Unix 소켓, TCP 없음)나 Docker 매핑 포트를 쓴다. 실행 전에 접속
-  대상을 출력한다(`extract_schema.py`가 출력함). 호스트에서 이미 돌고 있는 PostgreSQL에 붙지 않는다.
+- `scripts/fresh_pg.sh`는 짧은 전용 Unix 소켓에 새 클러스터를 띄운다. 추출에는 호스트·포트·DB 이름을 명시해야 한다.
+  추출기는 기본 포트 5432와 다른 사용자가 쓸 수 있는 공유 소켓 디렉터리를 거부한다. 격리 컨테이너의 별도 TCP 포트나 승인받은 대조용 서버는
+  `--allow-tcp --host … --port … --dbname …`로 명시한다.
+- 지도 범위가 여러 스키마라면 `--db-schema public --db-schema inventory`처럼 옵션을 반복한다. 이름이 겹치는
+  테이블은 `스키마.테이블`로 매핑한다. 키와 CHECK 지원 범위는 [스키마 형식](references/schema-format.md)을 참조한다.
 - 무거운 작업은 프로젝트에 직렬 실행 래퍼(동시 실행 제한 스크립트)가 있으면 그것으로 감싼다.
 - 이 방법이 막히면 이유를 보고서에 쓰고 마이그레이션 파싱으로 대체하되 `schema.json`의 `method`를 카탈로그가 아닌 값으로
   둔다(화면에 "마이그레이션 파싱 기준" 표시).
@@ -102,7 +116,8 @@ python3 -I $SKILL/scripts/build.py --schema $OUT/schema.json --mapping $OUT/mapp
 - 브라우저 자동화로 `file://` 직접 열기: 1440×900·390×844, 라이트·다크에서 콘솔 오류 0, 페이지 오류 0,
   외부 요청 0, 가로 넘침 0. 화면 선택·API 선택·역링크·검색·새로고침 복원·관계도 확대/드래그/키보드를 실제로 눌러 본다.
   `node scripts/browser_check.cjs <playwright 패키지 폴더> index.html shots new`가 이 순서를 네 조합에서 돌리고
-  스크린샷과 `new-log.json`(오류·요청·조작 결과)을 남긴다.
+  스크린샷과 `new-log.json`을 남긴다. 별도 Chromium을 쓸 때는 `CHROME_BIN`에 실행 파일 경로를 넣는다.
+  오류·외부 요청·가로 넘침·조작 실패가 있으면 종료 코드 1을 반환한다.
 - 확인 못 한 것(배포 환경 플래그, 실 API 응답, 표본 밖 연결, Safari·실기기)은 보고서에 '확인 안 함'으로 적는다.
 - 스킬(템플릿·build.py)을 고쳤다면: 예시(`assets/example`)와 이전 결과물을 새 build.py로 다시 만들어 같은 조작 순서의
   스크린샷을 픽셀 비교한다(`browser_check.cjs`를 old·new 접두어로 두 번, 그다음 `python3 scripts/pixel_diff.py shots old new`,

@@ -20,7 +20,7 @@ Version-controlled, reusable configuration for local coding agents.
 | `skills/parallel-worker-orchestration` | `~/.agents/skills/parallel-worker-orchestration` |
 | `skills/hydrogen-worker-orchestration` | `~/.agents/skills/hydrogen-worker-orchestration` |
 | `skills/review-pr-with-intent` | `~/.codex/skills/review-pr-with-intent` |
-| `skills/erd-screen-map` | `~/.claude/skills/erd-screen-map` |
+| `skills/erd-screen-map` | `~/.agents/skills/erd-screen-map` |
 
 Copy or symlink these paths deliberately. This repository does not include an
 automatic installer because replacing machine-wide rules should remain an

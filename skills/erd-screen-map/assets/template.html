@@ -53,19 +53,28 @@ const map = JSON.parse(document.getElementById("mapping").textContent);
 const site = JSON.parse(document.getElementById("site").textContent);
 const ui = site.ui;
 const hub = site.hub ?? {};
+const schemaLabel = schema.dbSchemas?.join(", ") ?? schema.dbSchema ?? site.dbSchema;
 const fmt = (template, values = {}) => template.replace(/\{(\w+)\}/g, (all, key) =>
-  key in values ? String(values[key]) : key === "hub" ? hub.name ?? "" : key === "schema" ? site.dbSchema : all);
+  key in values ? String(values[key]) : key === "hub" ? hub.name ?? "" : key === "schema" ? schemaLabel : all);
 const count = n => fmt(ui.count,{n});
-const tableByName = new Map(schema.tables.map(table => [table.name, {...table, ...map.tables[table.name]}]));
+const tableNameCounts = new Map();
+for (const table of schema.tables) tableNameCounts.set(table.name, (tableNameCounts.get(table.name) ?? 0) + 1);
+const legacyNamespace = schema.dbSchema ?? site.dbSchema;
+const qualifiedName = table => `${table.schema ?? legacyNamespace}.${table.name}`;
+const tableKey = table => tableNameCounts.get(table.name) === 1 ? table.name : qualifiedName(table);
+const qualifiedKeys = new Map(schema.tables.map(table => [qualifiedName(table), tableKey(table)]));
+const short = target => qualifiedKeys.get(target) ?? target;
+const tableByName = new Map(schema.tables.map(table => {
+  const name = tableKey(table);
+  return [name, {...table, ...map.tables[name], name}];
+}));
 const domainById = new Map(map.domains.map(domain => [domain.id, domain]));
 const groupById = new Map(map.screenGroups.map(group => [group.id, group]));
 const screenById = new Map(map.screens.map(screen => [screen.id, screen]));
 const edges = [
   ...schema.foreignKeys.map(edge => ({...edge, type:"FK"})),
   ...map.logicalRelations.map(edge => ({...edge, type:"logical"}))
-];
-const schemaPrefix = site.dbSchema + ".";
-const short = target => target.startsWith(schemaPrefix) ? target.slice(schemaPrefix.length) : target;
+].map(edge => ({...edge, from:short(edge.from)}));
 const edgeLabel = edge => edge.type === "FK" ? "FK" : ui.logicalType;
 const matches = (value, terms) => terms.every(term => value.toLocaleLowerCase(site.lang).includes(term));
 const readWrite = ui.access;
@@ -86,8 +95,9 @@ for (const screen of map.screens) {
   });
 }
 for (const edge of schema.foreignKeys) {
-  if (!columnForeignKeys.has(edge.from)) columnForeignKeys.set(edge.from, new Set());
-  for (const col of edge.fromColumns) columnForeignKeys.get(edge.from).add(col);
+  const from = short(edge.from);
+  if (!columnForeignKeys.has(from)) columnForeignKeys.set(from, new Set());
+  for (const col of edge.fromColumns) columnForeignKeys.get(from).add(col);
 }
 const apiVerification = api => api.verification ?? "catalog";
 const $ = id => document.getElementById(id);
