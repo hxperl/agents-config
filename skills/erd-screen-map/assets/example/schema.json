@@ -1,0 +1,220 @@
+{
+  "method": "postgres_catalog",
+  "tables": [
+    {
+      "name": "customers",
+      "schema": "public",
+      "columns": [
+        {
+          "enum": null,
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "enum": null,
+          "name": "email",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "enum": null,
+          "name": "display_name",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "enum": null,
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "name": "order_items",
+      "schema": "public",
+      "columns": [
+        {
+          "enum": null,
+          "name": "order_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "enum": null,
+          "name": "product_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "enum": null,
+          "name": "quantity",
+          "type": "integer",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "order_id",
+        "product_id"
+      ]
+    },
+    {
+      "name": "orders",
+      "schema": "public",
+      "columns": [
+        {
+          "enum": null,
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "enum": null,
+          "name": "customer_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "enum": null,
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "checkValues": [
+            "pending",
+            "paid",
+            "shipped",
+            "cancelled"
+          ]
+        },
+        {
+          "enum": null,
+          "name": "last_viewed_product_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "enum": null,
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "name": "products",
+      "schema": "public",
+      "columns": [
+        {
+          "enum": null,
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "enum": null,
+          "name": "title",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "enum": null,
+          "name": "price_cents",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "enum": null,
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "checkValues": [
+            "draft",
+            "active",
+            "retired"
+          ]
+        },
+        {
+          "enum": null,
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "name": "schema_migrations",
+      "schema": "public",
+      "columns": [
+        {
+          "enum": null,
+          "name": "version",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "enum": null,
+          "name": "applied_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "version"
+      ]
+    }
+  ],
+  "dbSchema": "public",
+  "postgres": "17.12",
+  "tableCount": 5,
+  "extractedAt": "2026-12-14T02:34:25Z",
+  "foreignKeys": [
+    {
+      "to": "public.orders",
+      "from": "order_items",
+      "name": "order_items_order_id_fkey",
+      "toColumns": [
+        "id"
+      ],
+      "fromColumns": [
+        "order_id"
+      ]
+    },
+    {
+      "to": "public.products",
+      "from": "order_items",
+      "name": "order_items_product_id_fkey",
+      "toColumns": [
+        "id"
+      ],
+      "fromColumns": [
+        "product_id"
+      ]
+    },
+    {
+      "to": "public.customers",
+      "from": "orders",
+      "name": "orders_customer_id_fkey",
+      "toColumns": [
+        "id"
+      ],
+      "fromColumns": [
+        "customer_id"
+      ]
+    }
+  ],
+  "externalTargets": [],
+  "migrationCount": 1,
+  "lastMigration": "001_init.sql",
+  "backendCommit": "0000000000000000000000000000000000000000",
+  "appCommit": "0000000000000000000000000000000000000000"
+}

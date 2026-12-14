@@ -1,0 +1,104 @@
+{
+  "site": {
+    "brand": "Example Shop",
+    "hub": {"name": "추천 작업", "domain": null, "screenGroup": null}
+  },
+  "backendCommit": "0000000000000000000000000000000000000000",
+  "appCommit": "0000000000000000000000000000000000000000",
+  "coverage": "예시 데이터입니다.",
+  "verification": {
+    "summary": "검증 범위 · 앱 라우트 3개 대조 · 연결 2개 표본",
+    "notes": ["표본 대조는 화면 호출 → 클라이언트 → 서버 라우트 → 쿼리 줄을 직접 따라간 연결입니다."]
+  },
+  "domains": [
+    {"id": "account", "title": "계정", "color": "#4260ce"},
+    {"id": "sales", "title": "주문", "color": "#287750"},
+    {"id": "catalog", "title": "상품", "color": "#a56611"}
+  ],
+  "tables": {
+    "customers": {"domain": "account", "description": "가입한 고객", "collapsed": false},
+    "orders": {"domain": "sales", "description": "고객이 낸 주문", "collapsed": false},
+    "order_items": {"domain": "sales", "description": "주문에 담긴 상품과 수량", "collapsed": false},
+    "products": {"domain": "catalog", "description": "판매하는 상품", "collapsed": false},
+    "schema_migrations": {"domain": "catalog", "description": "적용한 마이그레이션 기록", "collapsed": true}
+  },
+  "screenGroups": [
+    {"id": "shop", "title": "쇼핑", "domain": "catalog", "description": "상품을 보고 주문하기"},
+    {"id": "my", "title": "내 정보", "domain": "account", "description": "주문 내역 보기"}
+  ],
+  "screens": [
+    {
+      "id": "SH-01", "group": "shop", "title": "상품 목록", "description": "판매 중인 상품을 봅니다.", "state": null,
+      "source": {"repo": "app", "location": "lib/pages/product_list_page.dart:14"},
+      "apis": [
+        {
+          "method": "GET", "path": "/api/products", "verification": "sample", "note": null,
+          "client": {"repo": "app", "location": "lib/api/shop_api.dart:22"},
+          "route": [{"repo": "backend", "location": "server/routes/products.py:10"}],
+          "tables": [{"table": "products", "access": "R", "evidence": [{"repo": "backend", "location": "server/repositories/products.py:31"}]}]
+        }
+      ]
+    },
+    {
+      "id": "SH-02", "group": "shop", "title": "주문하기", "description": "장바구니를 주문으로 확정합니다.", "state": null,
+      "source": {"repo": "app", "location": "lib/pages/checkout_page.dart:40"},
+      "apis": [
+        {
+          "method": "POST", "path": "/api/orders", "verification": "sample", "note": "주문과 항목을 한 트랜잭션으로 씁니다.",
+          "client": {"repo": "app", "location": "lib/api/shop_api.dart:48"},
+          "route": [{"repo": "backend", "location": "server/routes/orders.py:25"}],
+          "tables": [
+            {"table": "orders", "access": "W", "evidence": [{"repo": "backend", "location": "server/repositories/orders.py:57"}]},
+            {"table": "order_items", "access": "W", "evidence": [{"repo": "backend", "location": "server/repositories/orders.py:63"}]},
+            {"table": "products", "access": "R", "evidence": [{"repo": "backend", "location": "server/repositories/orders.py:44"}]}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "MY-01", "group": "my", "title": "주문 내역", "description": "지난 주문과 상태를 봅니다.", "state": null,
+      "source": {"repo": "app", "location": "lib/pages/order_history_page.dart:18"},
+      "apis": [
+        {
+          "method": "GET", "path": "/api/me/orders", "note": null,
+          "client": {"repo": "app", "location": "lib/api/shop_api.dart:70"},
+          "route": [{"repo": "backend", "location": "server/routes/orders.py:80"}],
+          "tables": [
+            {"table": "orders", "access": "R", "evidence": [{"repo": "backend", "location": "server/repositories/orders.py:91"}]},
+            {"table": "order_items", "access": "R", "evidence": [{"repo": "backend", "location": "server/repositories/orders.py:95"}]}
+          ]
+        }
+      ]
+    }
+  ],
+  "logicalRelations": [
+    {
+      "from": "orders", "fromColumns": ["last_viewed_product_id"], "to": "public.products", "toColumns": ["id"],
+      "label": "주문 직전에 본 상품",
+      "evidence": [{"repo": "backend", "location": "server/repositories/orders.py:60"}]
+    }
+  ],
+  "appRoutes": [
+    {"path": "/products", "screens": ["SH-01"], "note": "상품 목록", "source": {"repo": "app", "location": "lib/router.dart:12"}},
+    {"path": "/checkout", "screens": ["SH-02"], "note": "주문하기", "source": {"repo": "app", "location": "lib/router.dart:13"}},
+    {"path": "/me/orders", "screens": ["MY-01"], "note": "주문 내역", "source": {"repo": "app", "location": "lib/router.dart:14"}}
+  ],
+  "routeNotes": [],
+  "domainView": {
+    "roles": [],
+    "domains": [
+      {"id": "sales", "name": "주문", "summary": "주문 · 항목", "owners": [], "connections": [
+        {"title": "추천용 최근 주문 읽기", "kind": "배치 작업", "functions": ["recommend.load_recent_orders"],
+         "description": "밤마다 최근 주문을 읽어 추천 후보를 만듭니다.",
+         "tables": [{"table": "orders", "access": "R"}, {"table": "order_items", "access": "R"}],
+         "evidence": [{"repo": "backend", "location": "server/jobs/recommend.py:33"}]},
+        {"title": "주문 API", "kind": "HTTP 경로", "functions": ["POST /api/orders"],
+         "description": "앱 주문하기 화면이 씁니다.",
+         "tables": [{"table": "orders", "access": "W"}],
+         "evidence": [{"repo": "backend", "location": "server/routes/orders.py:25"}]}
+      ]},
+      {"id": "catalog", "name": "상품", "summary": "상품 · 상태", "owners": [], "connections": []},
+      {"id": "account", "name": "계정", "summary": "고객", "owners": [], "connections": []}
+    ]
+  }
+}
