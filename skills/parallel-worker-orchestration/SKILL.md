@@ -138,8 +138,9 @@ The worker families on this machine (user decisions 2026-10-19 → 2026-11-25):
   -m gpt-6.2-sol -c model_reasoning_effort=high "<brief>" < /dev/null > out 2>&1`.
 - **Gemini 4 Hydrogen Low** (`--agent antigravity --model
   gemini-4-hydrogen-low`; `-medium` for careful tracing) does bounded fact
-  collection and independent evidence checks. Gemini 3.8 Flash and Argon High
-  are no longer listed by `agy models` (checked 2026-12-07).
+  collection and independent evidence checks. The retired
+  `gemini-3.8-flash-*` and `gemini-4-argon-high` ids are absent from the current
+  `agy models` list (checked 2026-12-17); do not dispatch them.
 - **Gemini 4 Carbon High** (`--agent antigravity --model gemini-4-carbon-high`)
   is the third independent voice on high-stakes reviews and diagnoses, and the
   tiebreaker when Claude and Codex, or Claude and the coordinator, disagree on
@@ -154,9 +155,16 @@ The worker families on this machine (user decisions 2026-10-19 → 2026-11-25):
   for small side tasks. If a 90-second smoke (`qwen -p "reply with just: ok"`)
   fails, substitute a fresh Codex session and switch back when Qwen recovers.
   See `references/qwen-execution.md` and `qwen-verifier-loop.md`.
-- Antigravity also serves Claude 5.5 models and `gpt-oss-120b`. Never pick
-  them: the Claude models duplicate our Claude family, and `gpt-oss-120b` is
-  not GPT-6.2 Sol and does not replace Codex.
+- **AGY Claude is allowed for Sonnet/Haiku-sized work** (user, 2026-12-17):
+  bounded copy/naturalness reviews, classification, extraction, summaries and
+  small, supplied-context reviews. Prefer an available AGY Sonnet at Low or
+  Medium; do not automatically select Opus or assign broad repository discovery,
+  long autonomous implementation or repeated evaluation loops. Prepare the
+  excerpts and samples before dispatch. See `references/model-and-effort.md`
+  section 3a for model availability and `references/quota-and-readiness.md` for
+  the separate Claude/GPT bucket. AGY Claude is still the Claude family; it
+  does not count as independent model-family diversity from Claude Code.
+- `gpt-oss-120b` does not replace Codex. Do not select it as that substitute.
 - **OpenCode is prohibited** (user, 2026-11-14). It is not a judgment,
   fact-collection, Carbon or unavailable-provider fallback. Do not run its CLI.
 - **Free and data-sharing models** (every `*-free` id, `big-pickle`,

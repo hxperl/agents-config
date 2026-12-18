@@ -88,3 +88,23 @@ Apply quota information only after task requirements:
 
 Record the quota snapshot used for the decision in coordinator notes, but keep
 user updates concise and do not expose account identifiers or credentials.
+
+### AGY Claude quota and stopping rules
+
+For AGY Claude, inspect the **Claude and GPT models** group's five-hour and
+weekly buckets, not the top-level `session`/`weekly` summary when that describes
+Gemini. Record the collection time and the bucket's `updatedAt`, reset time and
+usage. A stale zero, missing reset/window metadata or an unknown value is not
+proof of available capacity. If needed, refresh with `agy usage --json` and
+emit only the relevant quota fields; never expose account identifiers or secrets.
+Do not estimate per-task token cost from a jump between cached percentages.
+
+Use the existing constrained/critical thresholds above for those matching
+windows. Keep AGY Claude assignments bounded and check again before another
+task or wave. If the actual dispatch returns `429`, `ResourceExhausted` or a
+usage-limit message, stop that exact worker using the installed lifecycle guide,
+preserve any partial evidence and report the reset time. A favourable earlier
+snapshot does not override an actual limit. Do not retry immediately or switch
+AGY Claude model ids to evade the shared bucket. Preserve an explicitly requested
+provider; another provider needs user direction in that case. A resume after the
+limit changes reuses the same Task and its failed/stopped Dispatch history.

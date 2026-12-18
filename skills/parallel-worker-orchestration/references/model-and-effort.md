@@ -24,7 +24,7 @@ Families decided by the user on 2026-10-19:
 | Agent id | Role | State on this machine |
 |---|---|---|
 | `claude` | judgment (default pair) | 1 account, active; `worker-start` works (Orca `1.4.216`+) |
-| `antigravity` | facts via Gemini 4 Hydrogen Low; high-stakes third voice and tiebreaker via Gemini 4 Carbon High | Google AI Pro, annual plan. `agy models` on 2026-12-07 lists Hydrogen, Carbon and Neon (Low–XHigh); Flash and Argon High are gone. Carbon High ran through `worker-start` on 2026-12-07 |
+| `antigravity` | facts via Hydrogen Low; bounded language work via AGY Sonnet; high-stakes third voice via Carbon High | `agy models` checked 2026-12-17: Hydrogen Low/Medium/High/XHigh, Carbon Low/Medium/High, Neon Low/Medium/High/XHigh, Claude Sonnet/Opus Low/Medium/High. Availability is not a successful dispatch or quota check. |
 | `codex` | judgment (default pair), default implementer | Active again since 2026-11-17 (`codex login status`). Model `gpt-6.2-sol` from 2026-11-25 |
 | `qwen` (Qwen Code CLI) | facts; second reviewer on Simple changes, rule checker otherwise (SKILL.md grades); small side tasks | Active since 2026-11-18, in-house gateway. Run `qwen --yolo -p` in a detached worktree (see qwen-execution.md) |
 | OpenCode (all forms) | prohibited | User ban, 2026-11-14. No execution, discovery, authentication or fallback. |
@@ -76,19 +76,16 @@ never a per-token figure.
 Confirm the signed-in account's exact IDs with `agy models`. Select a
 pinned thinking level and confirm `launch.effective` after launch.
 
-- **Hydrogen Low** is the starting point for bounded fact work formerly handled
-  by 3.8 Flash. Google's Terminal-Bench 4.1 comparison reports 57% versus Flash's
-  18.2% using Hydrogen **High**. Evaluate Low on a representative task before
-  widening the wave. [Google's Hydrogen announcement](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-hydrogen/)
-- **Availability.** Google's current plan matrix lists Flash and Argon under
-  Enterprise. Hydrogen Low and Carbon High appeared locally on 2026-12-02.
-  Honor an explicitly named model when its exact ID is available.
-  [Antigravity model matrix](https://antigravity.google/docs/models)
-- **Quota.** Hydrogen and Carbon share the Gemini quota on paid Pro. The local
-  account drew down its quota faster with Hydrogen than with 3.8 Flash in the
-  operator's observation on 2026-12-02. Check current headroom and task cost.
-  Google does not publish a fixed quota conversion.
-  [Antigravity plans](https://antigravity.google/docs/plans)
+- **Hydrogen Low** is the starting point for bounded fact work. Evaluate it on
+  a representative task before widening the wave; capability at High does not
+  establish capability or quota cost at Low.
+- **Availability.** The exact retired ids `gemini-3.8-flash-*` and
+  `gemini-4-argon-high` are absent from the local 2026-12-17 list. The listed
+  `gemini-pro-orchestrator-argon` is a different id, not a replacement reviewer.
+  Honor an explicitly named model only when its exact id is available.
+- **Quota.** Hydrogen and Carbon draw on the Gemini group. Inspect its current
+  window data before dispatch; do not infer a fixed token allowance or task
+  cost from a model name or past usage percentages.
 
 | Model ID | Slot |
 |---|---|
@@ -96,13 +93,39 @@ pinned thinking level and confirm `launch.effective` after launch.
 | `gemini-4-hydrogen-medium` | Focused call-chain or data-flow tracing that needs more analysis |
 | `gemini-4-carbon-high` | Optional independent review for a high-stakes question, subject to availability and shared quota |
 
-Gemini 4 Neon (Low–XHigh) is also listed (2026-12-07) but unmeasured here; do not route to it until it is.
+Gemini 4 Neon (Low–XHigh) is also listed (2026-12-17) but unmeasured here; do not route to it until it is.
 
-Antigravity also serves `claude-opus-5-5-*`, `claude-sonnet-5-5-*` and
-`gpt-oss-120b-medium`. **Do not pick them.**
-- The Claude models duplicate our Claude family.
-- `gpt-oss-120b` is an open-weight model. It is **not** GPT-6.2 Sol, so it does
-  not replace Codex.
+### 3a. Claude through AGY — bounded lightweight work
+
+User decision, 2026-12-17: use AGY Claude for **Sonnet/Haiku-sized tasks**,
+including copy and naturalness checks, classification, extraction, concise
+summaries and small reviews over supplied excerpts. This describes the workload,
+not permission to invent a Haiku model id.
+
+| Workload | AGY choice when listed by `agy models` |
+|---|---|
+| Haiku-sized: short classification, extraction or a small wording check | `claude-sonnet-5-5-low`; use an actual Haiku only if it becomes available and is permitted |
+| Sonnet-sized: a bounded language review or small supplied-context review | `claude-sonnet-5-5-medium` |
+| Broad discovery, architecture, long implementation or repeated evaluations | Use the normal approved judgment workflow; do not automatically upgrade AGY to Opus |
+
+`agy models` listed these Sonnet ids on 2026-12-17, but no Haiku. A listed model
+is not proof that a dispatch will succeed. Recheck availability when selecting;
+report the effective model from the start receipt. Pass the AGY model id with
+`--agent antigravity --model <id>` through the installed Orca guide; the suffix
+encodes effort, so do not assume Claude Code's separate effort flags apply.
+
+The coordinator prepares a small evidence packet with exact excerpts or files,
+synthetic samples, one question, the expected result and a stopping condition.
+Ask for one bounded pass and a concise report; do not turn a language check into
+autonomous repository exploration. Start one AGY Claude worker at a time unless
+the user explicitly requests more. Do not auto-raise the model/effort or add
+loops to compensate for an oversized task. If broader work is needed, report
+that scope instead of silently expanding it.
+
+AGY Claude uses the **Claude and GPT models** quota group, separate from Gemini;
+read the matching windows as described in `quota-and-readiness.md`. It is still
+Claude, so a second AGY Claude does not supply family diversity from Claude Code.
+`gpt-oss-120b-medium` is not GPT-6.2 Sol and must not substitute for Codex.
 
 ---
 
@@ -193,7 +216,8 @@ unresolved disagreements, after checking Gemini headroom. Never use OpenCode.
 - **Hydrogen is not free.** It is metered on the shared Gemini quota. Shape
   briefs to finish in few turns, and never let an uncited fact-worker claim
   into a conclusion.
-- **Do not pick Claude or GPT models inside Antigravity** (§3).
+- **AGY Claude is a bounded lightweight lane** (§3a), not an automatic Opus
+  or long-running fallback. Do not treat `gpt-oss-120b` as Codex.
 - **The project's data policy outranks quota.** Never route to an excluded family or a free model because it has headroom.
 - **Carbon competes with Hydrogen for one quota.** Never use it for fact work
   or ordinary review. Check headroom before each slot.
