@@ -16,6 +16,8 @@ OpenCode, OpenCode Go/Zen, `opencode` and `opencode2` are prohibited in all
 projects, including discovery, login, smoke tests and routing approved models
 through that harness. No project allow-list or provider quota grants an
 exception. Do not substitute it when an approved provider is unavailable.
+The dated personal Biingle exceptions in SKILL.md are explicit user decisions,
+not a general personal-project allowance; read that scope before using them.
 
 ## 1. Which agents actually exist here
 
@@ -27,7 +29,8 @@ Families decided by the user on 2026-10-19:
 | `antigravity` | facts via Hydrogen Low; bounded language work via AGY Sonnet; high-stakes third voice via Carbon High | `agy models` checked 2026-12-17: Hydrogen Low/Medium/High/XHigh, Carbon Low/Medium/High, Neon Low/Medium/High/XHigh, Claude Sonnet/Opus Low/Medium/High. Availability is not a successful dispatch or quota check. |
 | `codex` | judgment (default pair), default implementer | Active again since 2026-11-17 (`codex login status`). Model `gpt-6.2-sol` from 2026-11-25 |
 | `qwen` (Qwen Code CLI) | facts; second reviewer on Simple changes, rule checker otherwise (SKILL.md grades); small side tasks | Active since 2026-11-18, in-house gateway. Run `qwen --yolo -p` in a detached worktree (see qwen-execution.md) |
-| OpenCode (all forms) | prohibited | User ban, 2026-11-14. No execution, discovery, authentication or fallback. |
+| OpenCode (all forms) | prohibited outside dated Biingle scope | User ban, 2026-11-14; see SKILL.md exceptions. No automatic fallback. |
+| Muse `muse-optimal` | Biingle synthetic evaluation candidate | User notice 2026-12-19: Muse Glimmer 1.5 30B replaces Inkling. Read `muse-evaluation.md` before selecting an effort. No automatic judge or production promotion. |
 | `gemini`, `kimi`, `minimax`, `grok` (direct CLIs) | — | present in `rateLimits`, `unavailable` — do not route them through OpenCode |
 | `cursor` | — | not in `rateLimits` at all |
 
@@ -38,16 +41,17 @@ substituting another.
 
 ### 1.1 Launch paths
 
-On Orca `1.4.218`+ use `worker-start` only for approved claude, codex and antigravity workers.
+Use `worker-start` for approved agents supported by the installed Orca guide.
+An agent appearing in the CLI is not policy permission to use it.
 
-- **Codex:** after `worker-start`, read the screen. If the "Update available"
-  menu is up, pick Skip (Down, Enter) and send the brief with
-  `orca terminal send --enter` (see the project’s AGENTS.md). `worker-start` can return
-  `ok: true` with `state: failed`. Read `result.state`; never retry in a loop.
+- **Codex:** `worker-start` can return `ok: true` with `state: failed`.
+  Read the actual state and bounded `worker-read` output. A blocking startup
+  prompt follows the installed guide's recovery procedure; do not retype the
+  brief with `terminal send` or retry in a loop.
 - **Antigravity:** `turnStart` was not reported in the 2026-10-19 receipt. Prove
   startup by reading the worker's output, as `supervision.md` requires.
-- Below Orca `1.4.217`, Codex needs the low-level `terminal create` +
-  `dispatch --inject` path (see the Orca orchestration guide).
+- Pre-1.4.218 terminal recipes are historical. Do not use them to bypass the
+  installed guide's managed-worker lifecycle.
 - **A failed `worker-start` is not free.** The process may already be calling
   the model. `worker-stop` / `worker-release` it immediately.
 
@@ -129,11 +133,15 @@ Claude, so a second AGY Claude does not supply family diversity from Claude Code
 
 ---
 
-## 3b. OpenCode is disabled
+## 3b. OpenCode scope and Muse evaluation
 
 The user prohibited OpenCode on 2026-11-14. Its earlier model-selection,
-quota-balancing and fallback recipes are removed. Do not invoke its CLI,
-authenticate it, discover its models or launch it through Orca.
+quota-balancing and fallback recipes are removed. Outside the dated personal
+Biingle exceptions in SKILL.md, do not invoke its CLI, authenticate it,
+discover its models or launch it through Orca.
+Within that scope, read `muse-evaluation.md` for Muse model aliases,
+effort controls, schema differences and evidence limits. A configured `xhigh`
+option is not a verified effective effort or permission to promote the model.
 Use only an available provider permitted by both the project policy and global
 rules. If no suitable provider remains, report the blocker and stop or queue.
 
@@ -201,7 +209,8 @@ Task size is a poor guide.
 The judgment pair is Opus 5.5 and `gpt-6.2-sol`. If Codex is unavailable,
 use Claude plus the coordinator's independent synthesis; disclose the
 reduced topology. Add `gemini-4-carbon-high` for High-stakes reviews and material
-unresolved disagreements, after checking Gemini headroom. Never use OpenCode.
+unresolved disagreements, after checking Gemini headroom. Never use OpenCode
+as a fallback; the Biingle exceptions do not cover fallback routing.
 
 ---
 

@@ -6,14 +6,17 @@ Loaded by `parallel-worker-orchestration` before a flexible dispatch wave. The r
 > the Qwen sections below apply. Gemini 4 Hydrogen and Carbon on Antigravity
 > **are** metered and share the Gemini quota on paid Pro (five-hour window and
 > weekly cap; [Google quota policy](https://antigravity.google/docs/plans)).
-> Read it in `rateLimits.antigravity`, or `/usage` in Antigravity when Orca
-> lacks window data. On 2026-12-07 one Carbon High review exhausted it, so
+> Read it in `rateLimits.antigravity`; missing window data is unknown.
+> On 2026-12-07 one Carbon High review exhausted it, so
 > reserve headroom before a Carbon slot.
 >
 > **2026-11-14:** OpenCode is prohibited globally. Ignore its quota buckets
-> for routing and never launch, discover, authenticate or smoke-test it.
+> for routing and never launch, discover, authenticate or smoke-test it
+> outside the dated personal Biingle scope in SKILL.md.
 > If Gemini fact collection is unavailable, use an available approved fallback
 > from the model guide, or report the blocker and stop/queue.
+> The dated personal Biingle exceptions in SKILL.md do not authorize paid
+> fallback or quota recovery through OpenCode.
 
 ### Balance provider quotas before flexible dispatch
 
@@ -95,8 +98,13 @@ For AGY Claude, inspect the **Claude and GPT models** group's five-hour and
 weekly buckets, not the top-level `session`/`weekly` summary when that describes
 Gemini. Record the collection time and the bucket's `updatedAt`, reset time and
 usage. A stale zero, missing reset/window metadata or an unknown value is not
-proof of available capacity. If needed, refresh with `agy usage --json` and
-emit only the relevant quota fields; never expose account identifiers or secrets.
+proof of available capacity. Use filtered Orca quota metadata (usage, window,
+reset and update time), not raw account inventories. Do not run `agy usage`
+variants, including `--json` or `--output-format json`: on 2026-12-18 these
+were treated as model prompts and spent quota without returning quota data.
+Do not add smoke calls. If metadata stays stale after the reported reset,
+one bounded real dispatch of the queued task is the readiness signal;
+the actual-limit stopping rules below still apply.
 Do not estimate per-task token cost from a jump between cached percentages.
 
 Use the existing constrained/critical thresholds above for those matching

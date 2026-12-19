@@ -28,8 +28,25 @@ Go/Zen, Orca OpenCode workers, and routing any provider through OpenCode.
 Do not execute it for model discovery, authentication, smoke tests, reviews,
 fallback or quota recovery. An older project allow-list, a remaining historical
 example, or a local installation does not grant an exception. Only an explicit
-user reversal can change this rule. When approved providers are unavailable,
+user reversal or the dated scoped exceptions below can change this rule. When approved providers are unavailable,
 report the limitation and stop or queue; never route around the ban.
+
+### Scoped exceptions: personal Biingle only
+
+The user's 2026-12-18 and 2026-12-19 instructions authorize the following
+only for personal Biingle, with the same scope recorded in its AGENTS.md:
+
+- Confirmed free OpenCode models for remaining Biingle work; verify the exact
+  model and zero price, with no paid fallback, top-up or additional billing.
+- Configure Muse in OpenCode and compare it on bounded synthetic tasks against
+  Qwen and confirmed free models. This does not authorize Qwen through OpenCode.
+  Qwen comparisons keep their direct gateway or Qwen Code route.
+- Send no credentials, real health records or real conversations to model
+  comparisons. Keep inputs minimal and synthetic. Neither exception applies
+  to other projects or promotes Muse into required judge/production slots.
+
+For Muse effort levels, capability evidence and comparison limitations, read
+`references/muse-evaluation.md` before selecting it.
 
 Never print raw repository/account inventories or credential-bearing URLs.
 Process discovery responses privately and emit only required allowlisted fields.
@@ -61,7 +78,8 @@ memory. Derive every command from the version-matched orchestration guide.
 
 Use the worker families the user requested and share only the files, diffs and context each assignment needs. Follow any explicit project or user restrictions. If a requested provider conflicts with an existing restriction, resolve that conflict before sending restricted material. A missing policy header does not delay an explicitly authorized assignment. Ask only when a specific data transfer or provider permission is genuinely unclear.
 
-OpenCode is prohibited globally, including Go, Zen, wrappers and fallback. Do not run it for discovery, authentication, testing or quota recovery.
+OpenCode is prohibited globally, including Go, Zen, wrappers and fallback,
+except for the dated personal Biingle scope above. Do not infer any broader permission.
 
 ## Preserve the user's authority
 
@@ -152,8 +170,9 @@ The worker families on this machine (user decisions 2026-10-19 → 2026-11-25):
   reviewer on Simple changes, a rule checker on Normal and High-stakes ones
   (user, 2026-11-19 / 2026-11-23, revised 2026-12-07). Run it as `qwen --yolo -p "<brief> 결과를 <report>.md 에 써라(그 파일 외 쓰기 금지)"`
   in a detached review worktree; no heavy test suites. It is also first choice
-  for small side tasks. If a 90-second smoke (`qwen -p "reply with just: ok"`)
-  fails, substitute a fresh Codex session and switch back when Qwen recovers.
+  for small side tasks. The real dispatch is the readiness check; do not add a
+  separate smoke call. If it fails, use an approved available fallback only
+  when the task permits substitution, and switch back when Qwen recovers.
   See `references/qwen-execution.md` and `qwen-verifier-loop.md`.
 - **AGY Claude is allowed for Sonnet/Haiku-sized work** (user, 2026-12-17):
   bounded copy/naturalness reviews, classification, extraction, summaries and
@@ -165,13 +184,15 @@ The worker families on this machine (user decisions 2026-10-19 → 2026-11-25):
   the separate Claude/GPT bucket. AGY Claude is still the Claude family; it
   does not count as independent model-family diversity from Claude Code.
 - `gpt-oss-120b` does not replace Codex. Do not select it as that substitute.
-- **OpenCode is prohibited** (user, 2026-11-14). It is not a judgment,
+- **OpenCode is prohibited** (user, 2026-11-14), except for the dated Biingle scope above. It is not a judgment,
   fact-collection, Carbon or unavailable-provider fallback. Do not run its CLI.
-- **Free and data-sharing models** (every `*-free` id, `big-pickle`,
-  any `*-contributor*` model) retain or train on
-  prompts. Use them only where the project's data policy allows them.
-  The user's default (2026-11-06) is banned on company projects and allowed
-  on personal ones.
+- **Free and data-sharing models** (including `*-free`, `big-pickle`,
+  and `*-contributor*` candidates) may retain or train on prompts. Verify the
+  selected service's terms and use it only where project data policy allows.
+  The user's data-sharing default (2026-11-06) bans company input. This is
+  not provider permission: the later OpenCode ban still applies outside the
+  dated Biingle exceptions. Do not infer retention or training terms solely
+  from zero price; check the selected service's current terms.
 
 1. **An explicit request wins outright.** A named family or count is preserved
    exactly. If a requested family is unavailable, say so and stop; never
@@ -286,7 +307,8 @@ judge first.
 `orca account list --json` without exposing account identifiers or credentials.
 Only approved, non-prohibited families are candidates. Read Antigravity's
 shared Gemini bucket before Hydrogen or Carbon slots. List approved Gemini models with `agy models` when necessary.
-Do not run OpenCode discovery or use `rateLimits.opencodeGo` as routing input.
+Outside the dated Biingle exceptions, do not run OpenCode discovery.
+Do not use `rateLimits.opencodeGo` as a general routing input.
 Report an unavailable approved family rather than silently substituting one.
 
 `references/model-and-effort.md` has the Claude and Codex per-model tiers,
@@ -424,45 +446,35 @@ the other worker's findings before the cross-review phase.
 
 ## Dispatch and supervise
 
-### Input submission is a hard gate
+### Startup proof follows the installed lifecycle
 
-Apply this gate after every task dispatch and after every later instruction,
-pause, resume, correction, or recovery message sent to an interactive worker.
-
-1. Read the worker's rendered terminal screen immediately after sending.
-2. If the instruction remains in the TUI's `draft`/input editor, submit it once
-   with Enter and read the screen again.
-3. Do not treat `input_accepted`, a successful send, bytes written, `ready`, or
-   the instruction being visible as proof that the worker received it.
-4. The gate passes only when the draft is empty and the terminal shows
-   task-specific reasoning, tool activity, or an explicit acknowledgement of
-   that exact instruction.
-5. Do not start a dependent phase or report the worker as paused, resumed, or
-   working until this gate passes. Recheck every active worker before each
-   coordinator status report so an older unsubmitted draft cannot be missed.
+Use the version-matched guide's `worker-start`, `worker-read` and
+Dispatch-addressed `send`. A successful start or accepted message alone does
+not prove useful work: require task-specific output or tool activity. Do not
+read or steer a managed worker through its terminal, press Enter, or retype
+its brief. If input is not consumed, follow the guide's recovery procedure;
+do not create a duplicate dispatch or writer.
 
 1. Create or select the exact number of dedicated fresh worker terminals for
    the requested or derived agent pool. **The launch path depends on the
    Orca version** (`orca --version`; `references/model-and-effort.md` §1.1):
    on `1.4.218`+ use `worker-start` for approved claude, codex and antigravity
-   workers. OpenCode remains prohibited. Only below `1.4.217` does codex need
-   the low-level `terminal create` + `dispatch --inject` path. After a Codex
-   `worker-start`, read the screen for its update menu (see the project’s AGENTS.md).
-2. Wait until each terminal is ready before injection — by reading its screen
-   for the composer, not with `terminal wait --for tui-idle`, which times out
-   on a ready codex TUI.
+   workers, and other explicitly approved agents supported by the installed
+   guide. OpenCode is limited to the dated Biingle exceptions. Historical
+   low-level terminal recipes are not a reason to bypass the current guide.
+2. Inspect the start receipt and bounded `worker-read` output. Handle a
+   blocking startup prompt through the guide's recovery procedure, not by
+   resending a brief through terminal keystrokes.
 3. Dispatch all dependency-free tasks as one parallel wave.
 4. Verify that every worker actually started the assigned task; a created
    terminal, accepted dispatch, `ready`, `running`, heartbeat, or copied task
    text alone is not proof of useful work.
-5. Wait on orchestration deliveries using the rolling coordinator loop from the
-   installed guide while also checking worker progress as described in
-   `references/supervision.md`. A watcher that only waits for `worker_done` or
-   polls outcomes misses stuck workers (2026-10-23: Codex sat on `Selected
-   model is at capacity` while reporting `working`/`live`). Every rolling check
-   reads each live worker's transcript or screen, and the background monitor
-   also emits on inactivity and on provider-error text.
-6. Treat a wait timeout as "no new message", not as worker failure.
+5. End the turn after starting independent workers, as the installed guide
+   directs; Orca wakes the coordinator. Do not run polling/watch scripts or
+   consume coordination mail in a background process. At a wake or material
+   status request, use bounded `worker-read` and lifecycle state to distinguish
+   useful progress, provider refusal and uncertain liveness.
+6. Silence alone is not worker failure or permission to retry, close or replace it.
 7. Accept completion only through a valid `worker_done` from the worker that
    owns the active dispatch.
 8. Handle questions and escalations promptly. Create a decision gate only when

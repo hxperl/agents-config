@@ -1,64 +1,49 @@
 # Supervision, result transport, and completion
 
-Loaded once workers are dispatched. Startup proof, rolling checks, stall detection, recovery, the completion audit, and the message-size protocol that keeps long reports out of the user's conversation.
+Loaded once workers are dispatched. Startup proof, wake-driven checks, stall detection, recovery, the completion audit, and the message-size protocol that keeps long reports out of the user's conversation.
 
 ### Supervision and proactive progress reporting
 
 Supervision is active work, not a single blocking wait. Apply these rules to
 every live Dispatch:
 
-1. **Startup proof:** within about 60 seconds of `worker-start`, inspect the
-   Task/Dispatch and a bounded worker transcript. Confirm task-specific
+1. **Startup proof:** after `worker-start` returns, inspect its receipt and
+   a bounded `worker-read` before ending the turn. Confirm task-specific
    reasoning, tool use, or an explicit current phase. Startup banners, MCP
    warnings, an idle prompt, or the injected task merely appearing on screen do
    not count. Save the first `worker-read` cursor; only output after that cursor
    counts as fresh startup or progress evidence.
-   - For interactive agent TUIs, explicitly check whether the injected task is
-     only sitting in the input editor without being submitted. If so, send one
-     Enter with `orca terminal send --terminal <handle> --enter --json`, then
-     re-read the transcript. A successful byte write still is not startup proof;
-     require task-specific reasoning or tool output after the saved cursor.
-2. **Rolling checks:** keep a per-Dispatch checkpoint and recheck long-running
-   workers at useful intervals, normally every 2-5 minutes or after each wait
-   timeout. Use `task-list`, `worker-show`, and bounded `worker-read`; do not
-   flood the transcript or repeatedly inject the task.
-   - **A completion-only watcher is not a rolling check.** A background
-     `check --wait` on `worker_done`, or a monitor that only polls
-     `worker-list` for `succeeded`/`failed`, stays silent while a worker is
-     stuck. Every rolling check must also read each live worker's transcript
-     or screen with bounded `worker-read`. Measured on 2026-10-23: a Codex
-     worker stopped on `Selected model is at capacity. Please try a different
-     model`. `worker-list` kept reporting `in_progress`, `working`, `live`,
-     heartbeats from the other workers kept arriving, and only the user's
-     manual look at the terminal caught it.
-   - Make the background monitor emit on stalls as well as on completion: the
-     newest transcript timestamp older than about 6 minutes, or provider-error
-     text on screen (`at capacity`, `try a different model`, rate-limit or
-     quota errors, an error banner). Heartbeats do not reset this check,
-     because a heartbeat comes from the agent harness, not from task progress.
+   - Use `worker-read`, never terminal keystrokes, to inspect managed workers.
+     If a brief appears unconsumed, follow the installed recovery guide and
+     Dispatch-addressed `send`; do not press Enter or retype the task.
+2. **Wake-driven checks:** keep a per-Dispatch checkpoint. End the turn after
+   independent starts so Orca can wake the coordinator. Do not run polling or
+   watch scripts, including a background process that consumes `check` mail.
+   At a wake, material status request or justified investigation, use bounded
+   `worker-read` and lifecycle state. A heartbeat is not useful progress;
+   provider-error text and task-specific output matter more than `working`.
 3. **Stall detection:** distinguish slow work from a stalled worker. A worker is
-   not stalled merely because it is quiet. Investigate when two consecutive
-   checkpoints show no task-specific progress or cursor advance, the terminal
+   not stalled merely because it is quiet. At a wake or justified investigation,
+   compare the current evidence with the saved checkpoint. If it shows no
+   task-specific progress or cursor advance, the worker
    remains at startup or an idle prompt, the process exited, or output repeats
    the same failure. Call this `unconfirmed inactivity`, not failure. Check the
    terminal and Dispatch state before deciding on recovery.
    - A provider-side refusal shown on screen (model at capacity, rate limit,
      quota exhausted) is a stall even though liveness stays `live` and the
      outcome stays `in_progress`. Report it to the user at once, naming the
-     worker, the dispatch, and the exact text. Then send one short
-     `keep going` follow-up to that dispatch, as the Recovery step below allows.
-     If the refusal returns, follow the quota-and-readiness fallback for that
-     slot and report the substitution.
-4. **Recovery:** if input was not consumed or two checkpoints show unconfirmed
+     worker, the dispatch, and the exact text. Follow quota-and-readiness and
+     the installed recovery guide; an actual quota refusal is not a reason
+     to send `keep going` or switch models within the same exhausted bucket.
+4. **Recovery:** if input was not consumed or wake-driven evidence shows unconfirmed
    inactivity, send one concise structured follow-up to that Dispatch when the
    worker can still receive messages. Retry only after `worker-show` proves
    `failed`/`stopped`, or after explicitly stopping an outcome-unknown worker as
    the installed guide permits. Never create a duplicate writer or re-dispatch
    the same task blindly.
-   - Before stopping a healthy interactive TUI whose task text is visibly
-     unsubmitted, try the explicit Enter recovery above once. If empty Enter is
-     ignored, append one short instruction such as `Begin the assigned task
-     now.` and submit it once. Do not repeatedly type the full task spec.
+   - Do not steer a managed worker through terminal input. A permitted
+     Dispatch-addressed follow-up and its receipt follow the current guide;
+     no response is not proof that cancellation succeeded.
    - **Stop the worker before settling the task, never after.** For a dispatch
      that died without `worker_done`, run `worker-stop --dispatch <id>` first
      and only then `task-update --status failed`. Settling first strips the
